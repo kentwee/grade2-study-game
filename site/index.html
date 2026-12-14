@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script src="/store.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>二年级学习游戏</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="冒险岛">
+<link rel="apple-touch-icon" href="/icon.png">
+<style>
+:root{
+  --gold:#ffc84a;--gold2:#f59e0b;--gold-deep:#9a5800;
+  --forest:#2f9e44;--fire:#dc4c28;--sea:#1f7fd0;--pink:#ec5990;
+  --paper:#fffdf8;--paper-warm:#fff4e0;--ink:#1e293b;--muted:#52637a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#88ccf7;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;font-family:-apple-system,"PingFang SC","Hiragino Sans GB",sans-serif;color:#fff;overscroll-behavior:none}
+#world,#world canvas{position:fixed;inset:0;display:block}
+
+/* 3D 浮动路牌：置入 z-index:4，低于顶部 HUD，配合 JS 安全避让带绝不叠字 */
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-weight:900;font-size:19px;padding:6px 14px;border-radius:999px;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.22);text-align:center;line-height:1.2;transition:opacity .18s}
+.lbl small{display:block;font-size:12.5px;font-weight:800;opacity:.95;margin-top:1px}
+.lbl.fire{background:var(--fire)}.lbl.forest{background:#2b8a3e}.lbl.sea{background:#1971c2}
+.lbl.gold{background:var(--gold);color:#2b1a00}.lbl.blue{background:#1d72b8}.lbl.pink{background:#d6407b}
+.lbl.orange{background:#ea6815}.lbl.green{background:#1f883d;font-size:14.5px;padding:4px 12px}
+.lbl.teal{background:#0d9488;font-size:14.5px;padding:4px 12px}
+.lbl.mon{background:#d9381e;font-size:14px;padding:3px 11px;border-width:2.5px}
+
+/* 屏幕边缘方向指引气泡（可点击自动转镜头） */
+#edge-hints{position:fixed;inset:0;pointer-events:none;z-index:8}
+.ehint{position:absolute;pointer-events:auto;background:rgba(20,34,54,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:2.5px solid #fff;border-radius:999px;padding:6px 13px;font-size:14.5px;font-weight:900;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ehint:active{transform:scale(.95)}
+.ehint.gold{background:#f59e0b;color:#2b1a00;border-color:#fff}
+
+/* 顶部高对比 HUD 胶囊条 */
+#hud{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;flex-wrap:wrap;right:226px;pointer-events:none;z-index:12}
+.chip{background:rgba(15,28,46,.76);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:2px solid rgba(255,255,255,.38);border-radius:999px;padding:5px 13px;font-weight:800;font-size:17px;display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.chip svg{width:20px;height:20px;flex:none;display:block}
+.chip.g{color:#ffd859}
+.chip.sword-c{color:#bae6fd}
+.chip.apple{color:#fecdd3}
+.chip.dew{color:#a5f3fc}
+.chip.wood{color:#fde68a}
+.chip.era{font-size:14.5px}
+.bar{display:inline-block;width:68px;height:8px;background:rgba(255,255,255,.28);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.av{width:44px;height:44px;border-radius:50%;background:linear-gradient(145deg,#ffe27a,#f59e0b);display:grid;place-items:center;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.22);flex:none}
+.av svg{width:28px;height:28px}
+
+#moncount{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(217,56,30,.9);border:2.5px solid #fff;border-radius:999px;padding:6px 16px;font-weight:900;font-size:16px;pointer-events:none;z-index:9;box-shadow:0 4px 10px rgba(0,0,0,.22)}
+
+/* 右上角高对比度矢量快捷按钮（带清晰中文短标签，近视友好） */
+#quick{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:10px;z-index:12}
+.qb{width:60px;height:60px;border-radius:18px;border:3px solid #fff;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 5px 0 rgba(0,0,0,.28);cursor:pointer;font-family:inherit;padding:4px 2px;position:relative}
+.qb svg{width:26px;height:26px;display:block;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.qb span{font-size:11.5px;font-weight:900;line-height:1;letter-spacing:.5px}
+.qb:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.qb .dot{position:absolute;right:-4px;top:-4px;width:15px;height:15px;border-radius:50%;background:#ef4444;border:2.5px solid #fff;display:none}
+.qb.alert .dot{display:block}
+
+/* 左半屏动态跟随摇杆 */
+#stick{position:fixed;left:calc(34px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));width:162px;height:162px;border-radius:50%;background:rgba(255,255,255,.24);border:3.5px solid rgba(255,255,255,.85);box-shadow:0 6px 20px rgba(0,0,0,.18) inset;touch-action:none;z-index:10;transition:opacity .2s}
+#stick.on{background:rgba(255,255,255,.38)}
+#knob{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffd96b 45%,#f59e0b);border:4px solid #fff;box-shadow:0 5px 0 #b36b00;pointer-events:none}
+#stick .tip{position:absolute;left:50%;top:-30px;transform:translateX(-50%);font-size:14px;font-weight:900;white-space:nowrap;text-shadow:0 2px 4px rgba(0,0,0,.55);pointer-events:none}
+
+/* 右下角弧形动作区：常驻「跳」+「挥剑/砍树」+ 情景互动主按钮 */
+.btn{border:none;border-radius:24px;padding:13px 24px;font-size:20px;font-weight:900;color:#2b1a00;background:linear-gradient(#ffe078,#f59e0b);box-shadow:0 6px 0 #b36b00;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b36b00}
+.btn[disabled]{opacity:.48;pointer-events:none}
+.btn.big{font-size:24px;padding:16px 34px;border-radius:28px}
+.btn.blue{background:linear-gradient(#67c3ff,#1d72b8);color:#fff;box-shadow:0 6px 0 #124b7a}
+.btn.green{background:linear-gradient(#5cd676,#25893bd9);background-color:#2b9348;color:#fff;box-shadow:0 6px 0 #195c2b}
+.btn.pink{background:linear-gradient(#ff8bb5,#db3e7b);color:#fff;box-shadow:0 6px 0 #96204f}
+.btn.light{background:#f1ece1;color:#1e293b;box-shadow:0 4px 0 #cdc3b0;border:2px solid #dcd3c1}
+
+#action-pad{position:fixed;right:calc(26px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:14px;z-index:11;pointer-events:none}
+#act{pointer-events:auto;font-size:26px;padding:18px 30px;border-radius:30px;border:3.5px solid #fff;max-width:44vw;box-shadow:0 7px 0 #a35c00,0 10px 24px rgba(0,0,0,.28)}
+#act.pop{animation:pop .3s}
+@keyframes pop{0%{transform:scale(.68)}70%{transform:scale(1.06)}100%{transform:scale(1)}}
+.sub-acts{display:flex;gap:14px;pointer-events:auto}
+.act-round{width:76px;height:76px;border-radius:50%;border:3.5px solid #fff;font-family:inherit;font-weight:900;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;position:relative}
+.act-round svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.act-round span{font-size:13px;line-height:1}
+#btn-jump{background:linear-gradient(180deg,#38bdf8,#0284c7);box-shadow:0 6px 0 #075985,0 8px 18px rgba(0,0,0,.25)}
+#btn-jump:active{transform:translateY(4px);box-shadow:0 2px 0 #075985}
+#btn-swing{background:linear-gradient(180deg,#fb923c,#ea580c);box-shadow:0 6px 0 #9a3412,0 8px 18px rgba(0,0,0,.25)}
+#btn-swing:active{transform:translateY(4px);box-shadow:0 2px 0 #9a3412}
+#btn-swing.chop-ready{background:linear-gradient(180deg,#4ade80,#16a34a);box-shadow:0 6px 0 #14532d,0 0 0 5px rgba(255,255,255,.35)}
+
+/* 开局图形化小手引导（不挡中央角色与宝箱） */
+#onboard{position:fixed;left:50%;bottom:calc(206px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(15,28,46,.84);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:2.5px solid rgba(255,255,255,.75);border-radius:999px;padding:10px 24px;display:none;align-items:center;gap:22px;font-size:18px;font-weight:900;z-index:15;box-shadow:0 10px 26px rgba(0,0,0,.26)}
+#onboard.on{display:inline-flex}
+.hand-anim{display:inline-block;animation:swayX 1.3s ease-in-out infinite}
+@keyframes swayX{0%,100%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+
+#fade{position:fixed;inset:0;background:#0f1c2e;opacity:0;pointer-events:none;transition:opacity .28s;z-index:80}#fade.on{opacity:1}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#88ccf7,#2fa4e7);font-size:30px;font-weight:900;text-shadow:0 3px 8px rgba(0,0,0,.35);z-index:90}
+.toast{position:fixed;left:50%;top:18%;transform:translate(-50%,0);background:rgba(15,28,46,.92);border:3px solid var(--gold);border-radius:22px;padding:16px 28px;font-size:23px;font-weight:800;z-index:75;display:none;text-align:center;max-width:680px;line-height:1.45;box-shadow:0 12px 30px rgba(0,0,0,.3)}
+.coinfly{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font-size:56px;font-weight:900;color:var(--gold);z-index:76;pointer-events:none;animation:fly 1.5s forwards;text-shadow:0 4px 0 #9a5800}
+@keyframes fly{0%{opacity:0;transform:translate(-50%,-10%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-140%,-380%) scale(.7)}}
+
+/* 打小怪面板（高对比喇叭、防盲点冷却提示） */
+#fight{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,125%);width:min(880px,94vw);max-height:74vh;overflow:auto;background:rgba(19,32,58,.95);border:3px solid rgba(255,255,255,.45);border-radius:30px;padding:20px 26px 22px;text-align:center;transition:transform .32s cubic-bezier(.2,1.25,.4,1);z-index:25;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+#fight.on{transform:translate(-50%,0)}
+#fight .head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+#f-title{font-size:21px;font-weight:900;flex:1;text-align:left}
+.hp{width:190px;height:15px;background:rgba(255,255,255,.22);border-radius:9px;overflow:hidden}
+.hp i{display:block;height:100%;background:linear-gradient(90deg,#ff5a5a,#ff9f1c);transition:width .35s}
+#f-left{font-size:14px;min-width:88px;font-weight:800}
+#f-close{background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);color:#fff;border-radius:14px;font-size:17px;padding:6px 14px;font-family:inherit;font-weight:800;cursor:pointer}
+.steps{display:flex;gap:10px;justify-content:center;margin-bottom:10px}
+.steps span{width:44px;height:11px;border-radius:9px;background:rgba(255,255,255,.22)}
+.steps span.d{background:#38d35e}.steps span.c{background:var(--gold)}
+.q{font-size:36px;font-weight:900;margin:2px 0 12px;font-family:ui-rounded,-apple-system,sans-serif}
+.hint{background:rgba(255,255,255,.13);border:1.5px solid rgba(255,255,255,.22);border-radius:18px;padding:11px 16px;font-size:20px;margin-bottom:14px;line-height:1.6;text-align:left;display:flex;gap:12px;align-items:center}
+.hint .t{flex:1}
+.spk{border:2px solid #fff;background:#1d72b8;color:#fff;border-radius:14px;padding:8px 14px;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:16px;font-family:inherit;box-shadow:0 3px 0 #0f4473}
+.spk svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.5}
+.opts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.opt{min-width:120px;min-height:74px;padding:10px 20px;border-radius:20px;background:rgba(255,255,255,.15);border:3px solid rgba(255,255,255,.4);font-size:28px;font-weight:900;display:grid;place-items:center;color:#fff;cursor:pointer;font-family:inherit;transition:opacity .2s}
+.opt.cooling{opacity:.42;pointer-events:none}
+.opts.long .opt{font-size:18.5px;width:100%;text-align:left;min-height:56px;place-items:center start}
+.opt.bad{animation:nope .38s;border-color:#ff6b4a;background:rgba(220,76,40,.32)}
+.opt.good{background:var(--forest);border-color:#fff}
+@keyframes nope{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.after{font-size:20px;color:#9ff0a8;margin:10px 0 4px;font-weight:800;min-height:10px}
+body.modal-open #stick,body.modal-open #action-pad,body.modal-open #moncount,body.modal-open #edge-hints{display:none!important}
+
+/* 统一岛内亮色浮层卡片（{名}的家、商店、鉴定宝箱、JARVIS、护眼小憩） */
+.modal-mask{position:fixed;inset:0;background:rgba(15,28,46,.52);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;place-items:center;z-index:40;padding:16px}
+.modal-mask.on{display:grid}
+.mcard{width:min(860px,94vw);max-height:88vh;overflow-y:auto;background:var(--paper);color:var(--ink);border:4px solid #f59e0b;border-radius:30px;padding:22px 26px;box-shadow:0 22px 54px rgba(0,0,0,.38);position:relative}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid #efe6d5}
+.mhead h2{font-size:27px;font-weight:900;display:flex;align-items:center;gap:10px}
+.mclose{background:#f1ece1;border:2px solid #d6ccb8;color:var(--ink);border-radius:16px;padding:8px 16px;font-size:17px;font-weight:900;cursor:pointer}
+
+/* {名}的家 + 伙伴选择 */
+.home-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px;text-align:center}
+.hstat{background:var(--paper-warm);border:2px solid #f3d9a4;border-radius:20px;padding:12px}
+.hstat .num{font-size:32px;font-weight:900;color:#d9480f}
+.hstat .lbl2{font-size:14.5px;font-weight:800;color:var(--muted)}
+.rules-box{background:#fff6e8;border-radius:18px;padding:12px 16px;font-size:16.5px;line-height:1.68;margin-bottom:14px;color:#432818}
+.pet-strip{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.pet-pill{background:#fff;border:2.5px solid #d8d0c0;border-radius:18px;padding:8px 14px;font-size:15.5px;font-weight:800;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.pet-pill.active{border-color:#16a34a;background:#eafaf0;color:#14532d}
+
+/* 岛内亮色商店 */
+.shop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.shop-grid,.home-stats{grid-template-columns:1fr}}
+.sitem{background:#fff;border:3px solid #e6decb;border-radius:24px;padding:18px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:transform .12s}
+.sitem:active{transform:scale(.97)}
+.sitem.feat{border-color:#ec5990;background:#fff5f9}
+.sitem .ic{font-size:52px;line-height:1.1}
+.sitem .nm{font-size:21px;font-weight:900}
+.sitem .ds{font-size:14.5px;color:var(--muted);line-height:1.5;flex:1}
+.sitem .pr{font-size:20px;font-weight:900;color:#b45309;background:#fef3c7;padding:5px 16px;border-radius:999px}
+
+/* 岛内宝箱（上传战利品 & 听小助手语音领金币） */
+.cam-drop{min-height:170px;border:3.5px dashed #cbd5e1;border-radius:22px;background:#f8fafc;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:14px;margin:12px 0 16px;cursor:pointer;font-size:64px}
+.cam-drop img{height:140px;border-radius:12px;border:3px solid #f59e0b}
+.res-cols{display:grid;grid-template-columns:280px 1fr;gap:20px;text-align:left}
+@media (max-width:760px){.res-cols{grid-template-columns:1fr}}
+.res-photo img{width:100%;max-height:240px;object-fit:contain;border-radius:14px;background:#f1f5f9;border:2px solid #e2e8f0}
+.pg-tabs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.pg-tabs button{padding:4px 10px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;font-weight:800;font-size:13px}
+.pg-tabs button.on{background:#f59e0b;color:#fff;border-color:#f59e0b}
+.res-marks{background:#fff8eb;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:16px;line-height:1.65;max-height:150px;overflow:auto}
+.voice-bar{display:flex;align-items:center;gap:12px;background:#eff6ff;border:2px solid #bfdbfe;border-radius:18px;padding:10px 14px;margin-bottom:10px}
+.say-ruby{font-size:18px;line-height:2.2;margin-bottom:10px;max-height:175px;overflow:auto;color:#1e293b}
+ruby rt{font-size:11px;color:#64748b;font-weight:500}
+
+/* 岛内 JARVIS 指挥室 */
+.jarvis-note{background:#eff6ff;border:2px solid #93c5fd;color:#1e3a8a;border-radius:16px;padding:10px 14px;font-size:15.5px;font-weight:800;margin-bottom:10px;line-height:1.5}
+.j-chat{height:300px;overflow-y:auto;background:#f8fafc;border:2px solid #e2e8f0;border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+.jm{max-width:78%;padding:10px 14px;border-radius:18px;font-size:17px;line-height:1.55;-webkit-user-select:text;user-select:text}
+.jm.j{background:#fff;border:2px solid #dbeafe;color:#1e293b;align-self:flex-start;border-bottom-left-radius:5px}
+.jm.r{background:#fde68a;color:#3b1d00;align-self:flex-end;border-bottom-right-radius:5px;font-weight:700}
+.jm small{display:block;font-size:12px;opacity:.65;margin-top:3px}
+.j-job{background:#fffbeb;border:2px dashed #f59e0b;border-radius:16px;padding:10px 14px;font-size:15px;align-self:center;width:min(500px,94%)}
+.j-prog{height:10px;border-radius:9px;background:#fde68a;overflow:hidden;margin-top:6px}
+.j-prog i{display:block;height:100%;background:linear-gradient(90deg,#ec5990,#f59e0b);transition:width .8s}
+.j-form{display:flex;gap:10px}
+.j-form input{flex:1;background:#fff;color:#1e293b;border:2.5px solid #cbd5e1;border-radius:18px;padding:12px 16px;font-size:18px;outline:none;-webkit-user-select:text;user-select:text}
+.j-form input:focus{border-color:#2563eb}
+
+/* v8 小岛生活：任务板、家具店、换家具、岛民问答 */
+.qrow{display:flex;align-items:center;gap:12px;background:#fff;border:2.5px solid #eadfca;border-radius:18px;padding:12px 16px;font-size:19px;font-weight:800;margin-bottom:10px;color:#334155}
+.qrow.done{background:#ecfdf3;border-color:#86efac;color:#14532d}
+.qk{font-size:24px}
+.fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:760px){.fgrid{grid-template-columns:repeat(2,1fr)}}
+.fcard{background:#fff;border:3px solid #e6decb;border-radius:20px;padding:8px 8px 10px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.fcard:active{transform:scale(.97)}
+.fcard img{width:110px;height:110px;object-fit:contain}
+.fcard .fn{font-size:17px;font-weight:900;color:#1e293b}
+.fcard .fp{font-size:15px;font-weight:900;color:#b45309;background:#fef3c7;border-radius:999px;padding:3px 12px}
+.fcard.own{border-color:#86efac;background:#f0fdf4}.fcard.own .fp{background:#dcfce7;color:#166534}
+.fcard.sp{border-style:dashed;cursor:default}.fcard.sp .fp{background:#ede9fe;color:#5b21b6;font-size:13px}
+.fsec{grid-column:1/-1;font-size:19px;font-weight:900;color:#7c2d12;margin:8px 2px 0}
+#quiz{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);width:min(880px,94vw);max-height:90vh;overflow:auto;background:var(--paper);color:var(--ink);border:4px solid #22c55e;border-radius:30px;padding:18px 24px 22px;text-align:center;z-index:45;box-shadow:0 22px 54px rgba(0,0,0,.4);display:none}
+#quiz.on{display:block;animation:zin .25s forwards}
+@keyframes zin{to{transform:translate(-50%,-50%) scale(1)}}
+#quiz .head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+#z-title{font-size:23px;font-weight:900;flex:1;text-align:left}
+#z-close{background:#f1ece1;border:2px solid #d6ccb8;color:var(--ink);border-radius:14px;font-size:16px;padding:7px 14px;font-weight:900;cursor:pointer;font-family:inherit}
+#z-dots{display:flex;gap:9px;justify-content:center;margin:4px 0 10px}
+#z-dots span{width:40px;height:11px;border-radius:9px;background:#e2e8f0}#z-dots span.d{background:#22c55e}#z-dots span.m{background:#f59e0b}
+.zq{font-size:34px;font-weight:900;margin:4px 0 6px;line-height:1.35;font-family:ui-rounded,-apple-system,"PingFang SC",sans-serif}
+.zq.long{font-size:24px}
+#z-sub{font-size:19px;color:#475569;margin-bottom:8px;line-height:1.6}
+#z-art svg{width:150px;height:150px}
+#z-spk{margin:2px auto 12px;display:inline-flex}
+#quiz .opt{background:#fff;color:#1e293b;border:3px solid #cbd5e1;font-size:30px}
+#quiz .opt.en{font-family:ui-rounded,-apple-system,sans-serif;letter-spacing:.5px}
+#quiz .opts.long .opt{font-size:19px}
+#quiz .opt.good{background:#22c55e;color:#fff;border-color:#15803d}
+#quiz .opt.bad{background:#fee2e2;border-color:#f87171}
+#z-after{font-size:20px;font-weight:800;margin:12px 0 6px;min-height:10px;line-height:1.6}
+body.modal-open #quick{opacity:.35;pointer-events:none}
+</style>
+<style>#jarvisbtn,#sh-card-play,#sh-card-jarvis{display:none!important}</style><style>@media (max-width:520px){#hud{left:8px!important;right:8px!important;top:calc(84px + env(safe-area-inset-top))!important;gap:5px!important}#hud .chip{font-size:14px;padding:3px 9px}}</style></head>
+<body>
+<div id="world"></div>
+<div id="labels"></div>
+<div id="edge-hints"></div>
+<div id="hud"></div>
+<div id="moncount" style="display:none"></div>
+
+<div id="quick">
+  <button type="button" class="qb" id="musicbtn" style="background:#6d28d9" aria-label="声音开关">
+    <svg id="ic-music" viewBox="0 0 24 24"></svg>
+    <span id="txt-music">声音</span>
+  </button>
+  <button type="button" class="qb" id="shopbtn" style="background:#1971c2" aria-label="打开商店">
+    <svg viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M5 12v8h14v-8"/><path d="M9 20v-5h6v5"/></svg>
+    <span>商店</span>
+  </button>
+  <button type="button" class="qb" id="jarvisbtn" style="background:#d6336c" aria-label="打开JARVIS研发室">
+    <span class="dot" id="j-dot"></span>
+    <svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1.4" fill="currentColor"/><circle cx="15" cy="13" r="1.4" fill="currentColor"/><path d="M9 17h6"/></svg>
+    <span>研发</span>
+  </button>
+</div>
+
+<div id="stick"><div class="tip">左半屏拖着走</div><div id="knob"></div></div>
+
+<div id="action-pad">
+  <button type="button" class="btn" id="act" style="display:none"></button>
+  <div class="sub-acts">
+    <button type="button" class="act-round" id="btn-jump" aria-label="跳一跳">
+      <svg viewBox="0 0 24 24"><path d="M12 19V6"/><path d="M7 11l5-5 5 5"/><path d="M6 21h12"/></svg>
+      <span>跳</span>
+    </button>
+    <button type="button" class="act-round" id="btn-swing" aria-label="挥剑或砍树">
+      <svg viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>
+      <span id="swing-lbl">挥剑</span><script>if(window.G2&&G2.girl){var b=document.getElementById("btn-swing");b.querySelector("svg").innerHTML='<path d="M4 21L13 12"/><path d="M16 3l1.6 3.6 3.9.4-2.9 2.7.8 3.9-3.4-2-3.4 2 .8-3.9-2.9-2.7 3.9-.4z"/>';document.getElementById("swing-lbl").textContent="魔法棒"}</script>
+    </button>
+  </div>
+</div>
+
+<div id="onboard">
+  <span><b class="hand-anim">👈</b> 左手拖着走路</span>
+  <span style="opacity:.45">|</span>
+  <span>右手划空白处转看 <b class="hand-anim">👉</b></span>
+</div>
+
+<!-- 打错题小怪面板 -->
+<div id="fight">
+  <div class="head"><div id="f-title"></div><div class="hp"><i id="f-hp"></i></div><div id="f-left"></div><button type="button" id="f-close">先不打</button></div>
+  <div class="steps" id="f-steps"></div>
+  <div class="q" id="f-q"></div>
+  <div class="hint">
+    <div class="t" id="f-hint"></div>
+    <button type="button" class="spk" id="f-spk" aria-label="听提示">
+      <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      <span>读给我听</span>
+    </button>
+  </div>
+  <div class="opts" id="f-opts"></div>
+  <div class="after" id="f-after"></div>
+  <div id="f-next"></div>
+</div>
+
+<!-- 1. {名}的家与伙伴营地 -->
+<div class="modal-mask" id="home">
+  <div class="mcard">
+    <div class="mhead">
+      <h2>🏠 {名}的家与小菜园</h2>
+      <button type="button" class="mclose" id="home-close">出去玩</button>
+    </div>
+    <div class="home-stats">
+      <div class="hstat"><div class="num" id="home-apples">0</div><div class="lbl2">🍎 苹果护盾（每关限护 1 次）</div></div>
+      <div class="hstat"><div class="num" id="home-dew" style="color:#0284c7">0</div><div class="lbl2">💧 阳光露水（三星/打怪掉落）</div></div>
+      <div class="hstat"><div class="num" id="home-wood" style="color:#92400e">0</div><div class="lbl2">🪵 砍树木头（满 10 块换肥料/篱笆）</div></div>
+    </div>
+    <div class="rules-box">
+      🌱 门口菜园能种苹果树（100 金币）：每天免费浇水长 1 级，施肥再长 1 级（40 金币，或用 <b>10 块砍树得的木头</b> 免费施木灰肥）。<br>
+      💧 今天浇完水还想让树长高？去语数英拿满三星或打倒错题小怪，会掉<b>阳光露水</b>，随时能给小树额外加餐！<br>
+      🐾 <b>在家门口陪跑的小伙伴</b>（在数学、语文、英语打赢守关怪就会搬来家门口）：
+      <div class="pet-strip" id="home-pets"></div>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <button type="button" class="btn green" id="home-fence-btn" style="display:none">🪵 用 10 块木头升级彩星篱笆</button>
+      <button type="button" class="btn big" id="home-ok">好的，出去玩！</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. 岛内亮色商店（不再黑屏切旧页） -->
+<div class="modal-mask" id="shop-modal">
+  <div class="mcard">
+    <div class="mhead">
+      <h2>🛒 海岛阳光商店 <span id="shop-coins" style="font-size:20px;color:#b45309;margin-left:8px"></span></h2>
+      <button type="button" class="mclose" data-close="shop-modal">回小岛</button>
+    </div>
+    <div class="shop-grid">
+      <div class="sitem" id="sh-card-play">
+        <div class="ic">🎮</div>
+        <div class="nm" id="sh-play-n">玩 10 分钟</div>
+        <div class="ds" id="sh-play-d">进《奇幻大冒险》横版世界玩一局</div>
+        <div class="pr" id="sh-play-p">300 金币</div>
+      </div>
+      <div class="sitem" id="sh-card-sword">
+        <div class="ic">⚔️</div>
+        <div class="nm" id="sh-sword-n">升级宝剑</div>
+        <div class="ds" id="sh-sword-d">升到 +3 起，三科连对放大招多斩守关怪 1 滴血！剑身还会变黄金剑、钻石剑、星光剑</div>
+        <div class="pr" id="sh-sword-p">500 金币</div>
+      </div>
+      <div class="sitem feat" id="sh-card-jarvis">
+        <div class="ic">🤖</div>
+        <div class="nm">找 JARVIS 加新玩法</div>
+        <div class="ds">给《奇幻大冒险》横版游戏加新武器、新 Boss，JARVIS 真帮你做出来</div>
+        <div class="pr" id="sh-j-p">800 金币</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. 岛内战利品鉴定宝箱（上传作业 + 看点评听豆包音 + 领金币） -->
+<div class="modal-mask" id="chest-modal">
+  <div class="mcard">
+    <div class="mhead">
+      <h2 id="ch-title">🎁 战利品鉴定宝箱</h2>
+      <button type="button" class="mclose" data-close="chest-modal">回小岛</button>
+    </div>
+    <div id="ch-upload-view">
+      <p style="font-size:17px;color:var(--muted)">把今天做完的作业一页拍一张，小助手帮你看对错、发金币！</p>
+      <div class="cam-drop" id="ch-cam">📷</div>
+      <input type="file" id="ch-file" accept="image/*" capture="environment" style="display:none" multiple>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <button type="button" class="btn light" id="ch-more">📷 拍一页照片</button>
+        <button type="button" class="btn big" id="ch-send" disabled>🎁 交给小助手鉴定</button>
+      </div>
+    </div>
+    <div id="ch-checking-view" style="display:none;text-align:center;padding:20px 0">
+      <div style="font-size:84px">🎁</div>
+      <h3 style="font-size:26px;margin:8px 0">小助手正在认真鉴定…</h3>
+      <p style="font-size:17px;color:var(--muted);margin-bottom:18px">大概一两分钟。你可以先关掉窗口在岛上砍树玩，鉴定好了会叮一声喊你！</p>
+      <button type="button" class="btn" data-close="chest-modal">🏝️ 先在岛上逛逛</button>
+    </div>
+    <div id="ch-result-view" style="display:none">
+      <div class="res-cols">
+        <div class="res-photo">
+          <img id="ch-r-img" alt="作业照片">
+          <div class="pg-tabs" id="ch-r-pg"></div>
+          <div class="res-marks" id="ch-r-marks"></div>
+        </div>
+        <div>
+          <div class="voice-bar">
+            <button type="button" class="btn blue" id="ch-r-play" style="padding:8px 16px;font-size:17px">▶ 听小助手点评</button>
+            <span id="ch-r-vlabel" style="font-size:15px;font-weight:800;color:#1e40af">豆包语音已就绪</span>
+            <audio id="ch-r-audio" preload="auto"></audio>
+          </div>
+          <div class="say-ruby" id="ch-r-say"></div>
+          <div id="ch-r-coins" style="font-size:26px;font-weight:900;color:#d97706;margin:6px 0"></div>
+          <div id="ch-r-list" style="font-size:15.5px;color:var(--muted);line-height:1.7;margin-bottom:14px"></div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap" id="ch-r-btns"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. 岛内 JARVIS 研发指挥室 -->
+<div class="modal-mask" id="jarvis-modal">
+  <div class="mcard">
+    <div class="mhead">
+      <h2>🤖 JARVIS 研发室 <span id="j-coins" style="font-size:19px;color:#b45309;margin-left:8px"></span></h2>
+      <button type="button" class="mclose" data-close="jarvis-modal">回小岛</button>
+    </div>
+    <div class="jarvis-note">
+      💡 小朋友：脚下这座 3D 小岛已经装好<b>「跳」和「挥剑砍树掉木头」</b>啦！我这里专门负责给<b>商店里换 10 分钟玩的横版《奇幻大冒险》</b>加新关卡、新 Boss 和新武器哦～
+    </div>
+    <div class="j-chat" id="j-chat"></div>
+    <form class="j-form" id="j-form">
+      <input id="j-in" placeholder="跟 JARVIS 说你想给横版大冒险加什么……（可点键盘话筒说）" autocomplete="off">
+      <button type="submit" class="btn blue">发送</button>
+    </form>
+  </div>
+</div>
+
+<!-- 5. 20 分钟近视护眼温柔小憩 -->
+<div class="modal-mask" id="eye-modal">
+  <div class="mcard" style="max-width:540px;text-align:center;border-color:#16a34a">
+    <div style="font-size:66px;margin-bottom:6px">🐟🌿</div>
+    <h2 style="font-size:28px;color:#14532d;margin-bottom:10px">小锦鲤喊你护眼休息 20 秒啦</h2>
+    <p style="font-size:18.5px;color:#334155;line-height:1.65;margin-bottom:16px">
+      勇士已经连续探险 20 分钟啦！<br>现在抬起头，看看窗外最远处的绿树或天空，眨眨眼睛～<br>休息完送你 <b>1 滴阳光露水💧</b> 浇苹果树！
+    </p>
+    <div id="eye-count" style="font-size:44px;font-weight:900;color:#16a34a;margin:8px 0 16px">20 秒</div>
+    <button type="button" class="btn green big" id="eye-done" disabled>👀 正在望远休息中…</button>
+  </div>
+</div>
+
+
+<!-- v8 每日任务 -->
+<div class="modal-mask" id="quest-modal">
+  <div class="mcard" style="max-width:640px">
+    <div class="mhead"><h2>📜 今日任务</h2><button type="button" class="mclose" data-close="quest-modal">回小岛</button></div>
+    <div id="q-list"></div>
+    <div id="q-streak" style="font-size:18px;font-weight:900;color:#c2410c;margin:6px 0 14px"></div>
+    <div style="text-align:center"><button type="button" class="btn big" id="q-claim">🎁 打开每日宝箱！</button></div>
+    <p style="font-size:15px;color:#52637a;margin-top:12px;line-height:1.6">宝箱里有金币、阳光露水，还有商店里买不到的稀有家具哦！</p>
+  </div>
+</div>
+<!-- v8 熊老板的家具店 -->
+<div class="modal-mask" id="furn-modal">
+  <div class="mcard" style="width:min(960px,96vw)">
+    <div class="mhead"><h2>🐻 熊老板的家具 <span id="furn-coins" style="font-size:19px;color:#b45309;margin-left:8px"></span></h2><button type="button" class="mclose" data-close="furn-modal">逛逛别的</button></div>
+    <div class="fgrid" id="furn-grid"></div>
+  </div>
+</div>
+<!-- v8 换家具 -->
+<div class="modal-mask" id="deco-modal">
+  <div class="mcard" style="width:min(960px,96vw)">
+    <div class="mhead"><h2>🛋️ 换家具</h2><button type="button" class="mclose" data-close="deco-modal">好啦</button></div>
+    <div class="fgrid" id="deco-body"></div>
+  </div>
+</div>
+<!-- v8 岛民问答 -->
+<div id="quiz">
+  <div class="head"><div id="z-title"></div><button type="button" id="z-close">先不答</button></div>
+  <div id="z-dots"></div>
+  <div class="zq" id="z-q"></div>
+  <div id="z-sub"></div>
+  <div id="z-art"></div>
+  <button type="button" class="spk" id="z-spk"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>读给我听</span></button>
+  <div class="opts" id="z-opts"></div>
+  <div id="z-after"></div>
+  <div id="z-next"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="fade"></div>
+<div id="loading">🏝️ 小岛加载中…</div>
+<script>
+(function(){try{var c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))location.replace('/classic')}catch(e){location.replace('/classic')}})();
+window.addEventListener('error',function(e){var l=document.getElementById('loading');if(l)l.innerHTML='小岛没打开 😵<br><a href="/classic" style="color:#fff">点这里先去老地图</a>'});
+</script>
+<script type="module" src="/island/island.js?v=10"></script>
+</body>
+</html>

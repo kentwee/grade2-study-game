@@ -1,0 +1,2133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script src="/store.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>英语海岛</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root {
+    --sky-top: #73c8ff;
+    --sea-mid: #1f87cc;
+    --sea-deep: #0e548f;
+    --paper: #fffbf2;
+    --paper-soft: #f5efe1;
+    --ink: #1e2b3e;
+    --muted: #5a6a82;
+    --gold: #ffb82e;
+    --gold-deep: #c97b00;
+    --green: #2eaf65;
+    --green-deep: #1e7c45;
+    --coral: #eb5749;
+    --coral-deep: #b53428;
+    --blue: #2788db;
+    --blue-deep: #185c99;
+    --violet: #7b61ff;
+    --violet-deep: #5239cc;
+    --border: #e4d9c3;
+    --target-size: 40px;
+  }
+
+  @media (pointer: coarse) {
+    :root { --target-size: 46px; }
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    font-family: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(180deg, #4db4f5 0%, #1c7ec4 42%, #0e538c 100%);
+    background-attachment: fixed;
+    overflow-wrap: break-word;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  h1, h2, h3 { text-wrap: balance; margin: 0; }
+  p, li { text-wrap: pretty; }
+
+  :where(button) {
+    font-family: inherit;
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+    cursor: pointer;
+    border: none;
+  }
+
+  button:focus-visible {
+    outline: 3px solid #ffd23f;
+    outline-offset: 2px;
+  }
+
+  .app {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Top Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px max(16px, env(safe-area-inset-left, 0px)) 12px max(16px, env(safe-area-inset-right, 0px));
+    background: rgba(12, 58, 102, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 2px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+  }
+
+  .brand-badge {
+    font-size: 12px;
+    font-weight: 800;
+    background: #ffd23f;
+    color: #3a2200;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+
+  .spacer { flex: 1; min-width: 8px; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    font-weight: 800;
+    font-size: 16px;
+    color: #fff;
+  }
+  .pill.gold { color: #ffd96b; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 18px;
+    font-size: 17px;
+    font-weight: 800;
+    color: #362000;
+    background: linear-gradient(180deg, #ffe078, #ffb02e);
+    box-shadow: 0 5px 0 var(--gold-deep);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 var(--gold-deep);
+  }
+  .btn.blue {
+    color: #fff;
+    background: linear-gradient(180deg, #59b6ff, #2788db);
+    box-shadow: 0 5px 0 var(--blue-deep);
+  }
+  .btn.blue:active { box-shadow: 0 2px 0 var(--blue-deep); }
+  .btn.green {
+    color: #fff;
+    background: linear-gradient(180deg, #4cd181, #2eaf65);
+    box-shadow: 0 5px 0 var(--green-deep);
+  }
+  .btn.green:active { box-shadow: 0 2px 0 var(--green-deep); }
+  .btn.violet {
+    color: #fff;
+    background: linear-gradient(180deg, #9b87ff, #7b61ff);
+    box-shadow: 0 5px 0 var(--violet-deep);
+  }
+  .btn.violet:active { box-shadow: 0 2px 0 var(--violet-deep); }
+  .btn.ghost {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.16);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    box-shadow: none;
+  }
+  .btn.ghost:active { transform: scale(0.97); }
+  .btn.light {
+    color: var(--ink);
+    background: #fff;
+    border: 2px solid var(--border);
+    box-shadow: 0 4px 0 #d6cab2;
+  }
+  .btn.light:active { transform: translateY(2px); box-shadow: 0 2px 0 #d6cab2; }
+  .btn.big { font-size: 20px; padding: 14px 30px; border-radius: 22px; }
+  .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+  .screen { display: none; flex: 1; width: 100%; max-width: 1140px; margin: 0 auto; padding: 18px 16px 32px; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* Map Screen */
+  .hero-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background: rgba(255, 251, 242, 0.96);
+    border: 3px solid #ffe08a;
+    border-radius: 24px;
+    padding: 16px 22px;
+    box-shadow: 0 10px 24px rgba(8, 38, 70, 0.22);
+    margin-bottom: 18px;
+  }
+  .hero-strip-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 240px;
+    flex: 1;
+  }
+  .hero-avatar {
+    width: 66px;
+    height: 66px;
+    flex: none;
+    background: #e8f5ff;
+    border-radius: 18px;
+    border: 3px solid #2788db;
+    padding: 4px;
+  }
+  .hero-strip h1 { font-size: 22px; color: var(--ink); }
+  .hero-strip p { margin: 4px 0 0; font-size: 14.5px; color: var(--muted); }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .map-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 18px;
+    margin-top: 6px;
+  }
+
+  .island-card {
+    position: relative;
+    background: var(--paper);
+    border-radius: 26px;
+    padding: 18px 16px 16px;
+    border: 3px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 10px 0 rgba(9, 46, 82, 0.32);
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .island-card:hover { transform: translateY(-4px); }
+  .island-card:active { transform: translateY(2px); }
+
+  .island-art {
+    width: 104px;
+    height: 104px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .island-card:hover .island-art {
+      animation: floatBob 1.8s ease-in-out infinite;
+    }
+  }
+  @keyframes floatBob {
+    50% { transform: translateY(-6px); }
+  }
+
+  .island-unit {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff;
+    padding: 3px 12px;
+    border-radius: 999px;
+  }
+  .island-name { font-size: 20px; font-weight: 900; color: var(--ink); }
+  .island-en { font-size: 15px; font-weight: 700; color: var(--muted); font-family: "Chalkboard SE", "Marker Felt", -apple-system, sans-serif; }
+  .island-stars { font-size: 15px; font-weight: 800; color: #b86e00; background: #fff4d1; padding: 4px 12px; border-radius: 999px; }
+  .island-pet-badge {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--green-deep);
+    background: #e6f8ee;
+    padding: 3px 10px;
+    border-radius: 10px;
+  }
+
+  /* Island Hub */
+  .hub-card {
+    background: var(--paper);
+    border-radius: 28px;
+    padding: 24px 26px;
+    box-shadow: 0 12px 0 rgba(9, 46, 82, 0.3);
+    border: 3px solid #fff;
+  }
+  .hub-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    padding-bottom: 18px;
+    border-bottom: 2px dashed var(--border);
+  }
+  .hub-art { width: 92px; height: 92px; flex: none; }
+  .hub-title { font-size: 28px; font-weight: 900; }
+  .hub-en { font-size: 18px; font-weight: 700; color: var(--blue-deep); margin-top: 2px; }
+  .hub-desc { font-size: 14.5px; color: var(--muted); margin-top: 4px; }
+
+  .stages-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin: 20px 0;
+  }
+  .stage-card {
+    background: #fff;
+    border: 3px solid #dce8f5;
+    border-radius: 22px;
+    padding: 18px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .stage-card:hover { transform: translateY(-3px); border-color: var(--blue); }
+  .stage-card.boss { border-color: var(--gold); background: #fffaf0; }
+  .stage-icon { font-size: 40px; line-height: 1.1; }
+  .stage-name { font-size: 19px; font-weight: 900; }
+  .stage-tags { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .stage-stars { font-size: 20px; letter-spacing: 2px; margin-top: 4px; }
+
+  .word-deck-title { font-size: 16px; font-weight: 800; color: var(--ink); margin: 14px 0 10px; }
+  .word-deck {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .word-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 14px;
+    background: #eef6ff;
+    border: 2px solid #c7e0fa;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+    min-block-size: 40px;
+  }
+  .word-chip:active { transform: scale(0.96); background: #d6ecff; }
+  .word-chip small { font-weight: 600; color: var(--muted); }
+
+  /* Battle Arena */
+  .battle-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+  }
+
+  .arena-stage {
+    position: relative;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08));
+    border: 2px solid rgba(255, 255, 255, 0.32);
+    border-radius: 26px;
+    padding: 14px 22px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+    overflow: hidden;
+  }
+
+  .fighter-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .fighter-box > div:not(.fighter-art) {
+    min-width: 0;
+    flex: 1;
+  }
+  .fighter-box.right { justify-content: flex-end; text-align: right; }
+
+  .fighter-art {
+    width: clamp(54px, 8vw, 84px);
+    height: clamp(54px, 8vw, 84px);
+    flex: none;
+    transition: transform 0.22s ease;
+  }
+  .fighter-art.atk { transform: translateX(42px) rotate(12deg) scale(1.08); }
+  .fighter-art.hit { animation: monHit 0.42s ease; }
+  .fighter-art.laugh { animation: monLaugh 0.5s ease; }
+
+  @keyframes monHit {
+    25% { transform: scale(0.84) rotate(-12deg); filter: brightness(1.8); }
+    70% { transform: translateX(12px); }
+  }
+  @keyframes monLaugh {
+    25% { transform: rotate(9deg) scale(1.08); }
+    75% { transform: rotate(-9deg) scale(1.08); }
+  }
+
+  .meter {
+    width: 100%;
+    max-width: 200px;
+    min-width: 68px;
+    height: 15px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.32);
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    overflow: hidden;
+    margin-top: 5px;
+  }
+  .fighter-box.right .meter { margin-left: auto; }
+  .meter > i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+  .meter.hp > i { background: linear-gradient(90deg, #ff5a4e, #ffb02e); }
+  .meter.ult > i { background: linear-gradient(90deg, #ffd23f, #4cd181); }
+
+  .arena-mid {
+    text-align: center;
+  }
+  .mode-badge {
+    display: inline-block;
+    background: #fff;
+    color: var(--blue-deep);
+    font-size: 13.5px;
+    font-weight: 900;
+    padding: 5px 14px;
+    border-radius: 999px;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+  }
+  .step-counter {
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 800;
+    opacity: 0.92;
+  }
+  .sword-banner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, rgba(255, 210, 63, 0.92), rgba(255, 138, 43, 0.85));
+    color: #361d00;
+    font-size: 28px;
+    font-weight: 900;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 6;
+  }
+  .sword-banner.show { opacity: 1; }
+
+  /* Question Stage Card */
+  .q-card {
+    flex: 1;
+    background: var(--paper);
+    border-radius: 28px;
+    padding: 20px 24px 22px;
+    box-shadow: 0 12px 0 rgba(9, 46, 82, 0.3);
+    border: 3px solid #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .q-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .spk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #59b6ff, #2788db);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    box-shadow: 0 4px 0 var(--blue-deep);
+  }
+  .spk-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--blue-deep); }
+  .spk-btn.slow {
+    background: linear-gradient(180deg, #ffe078, #ffb02e);
+    color: #362000;
+    box-shadow: 0 4px 0 var(--gold-deep);
+  }
+  .spk-btn.slow:active { box-shadow: 0 2px 0 var(--gold-deep); }
+
+  .q-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .art-svg { width: 100%; height: 100%; display: block; }
+
+  /* 1. Balloon Listening */
+  .balloon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px;
+    width: 100%;
+    max-width: 780px;
+  }
+  .balloon {
+    position: relative;
+    border-radius: 50% 50% 46% 46% / 44% 44% 56% 56%;
+    padding: 18px 14px 20px;
+    border: 4px solid rgba(43, 54, 72, 0.18);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 8px 0 rgba(0, 0, 0, 0.1);
+    transition: transform 0.18s ease, opacity 0.25s ease;
+  }
+  .balloon:active { transform: scale(0.94); }
+  .balloon-pic { width: 92px; height: 92px; }
+  .balloon-label { font-size: 16px; font-weight: 800; color: var(--ink); }
+  .balloon.b0 { background: #ffe4eb; border-color: #f49bb4; }
+  .balloon.b1 { background: #e3f4ff; border-color: #8bc9f5; }
+  .balloon.b2 { background: #fff5d6; border-color: #f0c965; }
+  .balloon.b3 { background: #e6faee; border-color: #7bd6a1; }
+  .balloon.right { background: #d5f9e2; border-color: var(--green); transform: scale(1.06); }
+  .balloon.wrong { background: #ffe2df; border-color: var(--coral); animation: shakeX 0.36s ease; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .balloon.b0, .balloon.b2 { animation: driftA 2.8s ease-in-out infinite; }
+    .balloon.b1, .balloon.b3 { animation: driftB 3.1s ease-in-out infinite; }
+  }
+  @keyframes driftA { 50% { transform: translateY(-6px); } }
+  @keyframes driftB { 50% { transform: translateY(6px); } }
+
+  /* 2. Match-up Pairs */
+  .match-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    max-width: 760px;
+  }
+  .match-col { display: flex; flex-direction: column; gap: 10px; }
+  .match-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 14px;
+    min-block-size: 68px;
+    border-radius: 18px;
+    background: #fff;
+    border: 3px solid #cfe0f2;
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--ink);
+    box-shadow: 0 4px 0 #d4e2f0;
+    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+  .match-item .mini-art { width: 48px; height: 48px; flex: none; }
+  .match-item.sel { border-color: var(--blue); background: #e3f2ff; transform: scale(1.03); }
+  .match-item.matched { opacity: 0.32; background: #dff8e8; border-color: var(--green); pointer-events: none; transform: scale(0.95); }
+  .match-item.bad { background: #ffe2df; border-color: var(--coral); animation: shakeX 0.35s ease; }
+
+  /* 3. Letter Tile Spelling */
+  .spell-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+  }
+  .prompt-visual {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: #fff;
+    border: 3px solid var(--border);
+    border-radius: 22px;
+    padding: 12px 22px;
+  }
+  .prompt-pic { width: 92px; height: 92px; flex: none; }
+  .prompt-zh { font-size: 24px; font-weight: 900; }
+
+  .letter-slots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .l-slot {
+    min-width: 50px;
+    min-height: 58px;
+    padding: 0 10px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    font-weight: 900;
+    font-family: "Chalkboard SE", -apple-system, sans-serif;
+  }
+  .l-slot.fixed {
+    background: #eef4fa;
+    color: var(--ink);
+    border: 2px solid #cbd9e8;
+  }
+  .l-slot.space { min-width: 18px; background: transparent; border: none; }
+  .l-slot.blank {
+    background: #fff;
+    border: 3px dashed var(--blue);
+    color: var(--blue-deep);
+    cursor: pointer;
+  }
+  .l-slot.filled {
+    background: #fff4cc;
+    border: 3px solid var(--gold);
+    color: #3a2200;
+    cursor: pointer;
+  }
+
+  .tile-bank {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+  .l-tile {
+    min-width: 56px;
+    min-height: 56px;
+    padding: 0 14px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #ffffff, #edf5ff);
+    border: 3px solid #96c2ed;
+    box-shadow: 0 5px 0 #7baad8;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--ink);
+    font-family: "Chalkboard SE", -apple-system, sans-serif;
+  }
+  .l-tile:active { transform: translateY(3px); box-shadow: 0 2px 0 #7baad8; }
+  .l-tile.used { opacity: 0.28; pointer-events: none; }
+
+  /* 4. Train Sentence Builder */
+  .train-track {
+    width: 100%;
+    max-width: 860px;
+    background: #eef6ff;
+    border: 3px solid #bdd9f5;
+    border-radius: 22px;
+    padding: 14px 16px;
+    transition: transform 0.6s ease;
+  }
+  .train-track.depart { transform: translateX(48px); }
+  .train-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .train-engine {
+    font-size: 38px;
+    line-height: 1;
+  }
+  .train-car {
+    min-width: 72px;
+    min-block-size: 52px;
+    padding: 6px 14px;
+    border-radius: 14px;
+    background: #fff;
+    border: 3px dashed #8cb8e6;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--blue-deep);
+    font-family: "Chalkboard SE", -apple-system, sans-serif;
+  }
+  .train-car.filled {
+    background: linear-gradient(180deg, #ffe799, #ffc54d);
+    border: 3px solid #d48900;
+    color: #361d00;
+    box-shadow: 0 4px 0 #b87300;
+  }
+  .word-brick {
+    padding: 10px 18px;
+    border-radius: 16px;
+    background: #fff;
+    border: 3px solid #a8cbe8;
+    box-shadow: 0 5px 0 #82aecf;
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--ink);
+    font-family: "Chalkboard SE", -apple-system, sans-serif;
+  }
+  .word-brick:active { transform: translateY(3px); box-shadow: 0 2px 0 #82aecf; }
+  .word-brick.used { opacity: 0.28; pointer-events: none; }
+
+  /* 5 & 6. Translation & Grammar Gear */
+  .sentence-banner {
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 900;
+    color: var(--ink);
+    text-align: center;
+    font-family: "Chalkboard SE", -apple-system, sans-serif;
+    line-height: 1.4;
+  }
+  .gear-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 90px;
+    padding: 2px 14px;
+    margin: 0 4px;
+    border-radius: 12px;
+    background: #fff3cc;
+    border: 3px dashed #e09600;
+    color: #9e6200;
+  }
+  .gear-slot.locked {
+    background: #dff8e8;
+    border-style: solid;
+    border-color: var(--green);
+    color: var(--green-deep);
+  }
+
+  .choice-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    width: 100%;
+    max-width: 820px;
+  }
+  .choice-card {
+    padding: 16px 18px;
+    min-block-size: 68px;
+    border-radius: 20px;
+    background: #fff;
+    border: 3px solid #c9dff5;
+    box-shadow: 0 5px 0 #b8d1eb;
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--ink);
+    text-align: center;
+    transition: transform 0.12s ease;
+  }
+  .choice-card:active { transform: translateY(3px); box-shadow: 0 2px 0 #b8d1eb; }
+  .choice-card.right { background: #dff8e8; border-color: var(--green); box-shadow: 0 5px 0 var(--green); }
+  .choice-card.wrong { background: #ffe2df; border-color: var(--coral); animation: shakeX 0.36s ease; }
+
+  /* 7. Mini-Theater Dialogue */
+  .theater-stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    width: 100%;
+    max-width: 820px;
+    background: #eef6ff;
+    border: 3px solid #c5dff7;
+    border-radius: 24px;
+    padding: 16px 20px;
+  }
+  .npc-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 104px;
+  }
+  .npc-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--green);
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+  .bubble {
+    flex: 1;
+    min-width: 220px;
+    background: #fff;
+    border: 3px solid #2788db;
+    border-radius: 20px;
+    padding: 14px 18px;
+    text-align: left;
+  }
+  .bubble-en {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--ink);
+    font-family: "Chalkboard SE", -apple-system, sans-serif;
+  }
+  .bubble-zh {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--muted);
+    display: none;
+  }
+  .bubble-zh.show { display: block; }
+  .scene-prop { width: 92px; height: 92px; flex: none; }
+
+  /* Feedback Bar */
+  .feedback-bar {
+    min-block-size: 50px;
+    border-radius: 16px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: 800;
+    text-align: center;
+    background: var(--paper-soft);
+    color: var(--muted);
+  }
+  .feedback-bar.ok { background: #dff8e8; color: var(--green-deep); }
+  .feedback-bar.no { background: #ffe4e0; color: var(--coral-deep); }
+
+  @keyframes shakeX {
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+
+  /* Win Screen */
+  .win-card {
+    max-width: 680px;
+    width: 100%;
+    margin: 18px auto;
+    background: var(--paper);
+    border: 4px solid #ffd23f;
+    border-radius: 30px;
+    padding: 28px 26px;
+    text-align: center;
+    box-shadow: 0 14px 0 rgba(9, 46, 82, 0.34);
+  }
+  .win-stars { font-size: 56px; letter-spacing: 8px; margin: 10px 0; }
+  .win-coins { font-size: 28px; font-weight: 900; color: var(--gold-deep); margin: 8px 0; }
+  .win-pet {
+    margin: 14px auto;
+    padding: 14px 18px;
+    background: #edf9f1;
+    border: 2px solid #8bd9aa;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .win-pet-art { width: 74px; height: 74px; flex: none; }
+
+  /* Native Modal Dialogs (per modern-web-guidance) */
+  dialog {
+    border: none;
+    border-radius: 26px;
+    padding: 0;
+    width: min(680px, calc(100vw - 28px));
+    max-height: calc(100dvh - 40px);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 24px 60px rgba(7, 29, 54, 0.45);
+  }
+  dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    background: rgba(8, 28, 52, 0.62);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  .dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px;
+    border-bottom: 2px solid var(--border);
+  }
+  .dlg-head h1 { font-size: 21px; }
+  .dlg-body {
+    padding: 18px 22px 24px;
+    overflow-y: auto;
+  }
+
+  .pet-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+  }
+  .pet-card {
+    background: #fff;
+    border: 3px solid var(--border);
+    border-radius: 20px;
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .pet-card.locked { filter: grayscale(0.95); opacity: 0.6; cursor: default; }
+  .pet-card .pet-art { width: 88px; height: 88px; margin: 0 auto 6px; }
+
+  .stat-table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 10px 0 18px; }
+  .stat-table th, .stat-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  .stat-table th { background: #f6f1e4; }
+
+  @media (max-width: 680px) {
+    .topbar { padding: 8px 10px; gap: 6px; }
+    .brand { font-size: 17px; }
+    .brand-badge { display: none; }
+    .pill { padding: 4px 10px; font-size: 13.5px; }
+    .topbar .btn { padding: 6px 12px; font-size: 13.5px; min-block-size: 38px; }
+    .arena-stage { grid-template-columns: 1fr 1fr; padding: 10px 12px; gap: 8px; }
+    .arena-mid { grid-column: 1 / -1; order: -1; }
+    .match-board { grid-template-columns: 1fr; }
+    .q-card { padding: 16px 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span>🏝️ 英语海岛</span>
+      <span class="brand-badge">豆包真美音 · 7 玩法</span>
+    </div>
+    <div class="spacer"></div>
+    <button type="button" class="btn ghost" id="btn-adv" onclick="location.href='/'">🏠 冒险岛</button>
+    <button type="button" class="btn ghost" id="btn-home" style="display:none" onclick="goMap()">← 海图</button>
+    <div class="pill">🗡️ 木剑 +<span id="ui-sword">1</span></div>
+    <div class="pill">⭐ <span id="ui-stars">0</span></div>
+    <div class="pill gold">🪙 <span id="ui-coins">100</span></div>
+    <button type="button" class="btn ghost" onclick="openPets()">🐾 伙伴图鉴</button>
+    <button type="button" class="btn ghost" onclick="openDad()">👨‍👦 家长看</button>
+  </header>
+
+  <!-- 1. Archipelago Map -->
+  <main class="screen active" id="scr-map">
+    <div class="hero-strip">
+      <div class="hero-strip-left">
+        <div class="hero-avatar" id="map-hero-art"></div>
+        <div>
+          <h1>{名}的英语大冒险（二上 1–5 单元）</h1>
+          <p>全线豆包 2.0 美音领读与男声对话 · 听音气球、消消乐、拼单词、小火车拼句、翻译、语法机关、小剧场一次玩够！</p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn violet" onclick="startShowcase()">✨ 一键体验全部 7 种题型</button>
+        <button type="button" class="btn green" onclick="startDailyHunt()">🧭 每日 5 分钟寻宝战</button>
+      </div>
+    </div>
+    <div class="map-grid" id="map-grid"></div>
+  </main>
+
+  <!-- 2. Island Hub -->
+  <section class="screen" id="scr-hub">
+    <div class="hub-card">
+      <div class="hub-head">
+        <div class="hub-art" id="hub-art"></div>
+        <div style="flex:1;min-width:220px">
+          <h2 class="hub-title" id="hub-title"></h2>
+          <div class="hub-en" id="hub-en"></div>
+          <div class="hub-desc" id="hub-desc"></div>
+        </div>
+        <button type="button" class="btn blue" id="hub-say-btn">🔊 听单元领读</button>
+      </div>
+      <div class="stages-grid" id="hub-stages"></div>
+      <div class="word-deck-title">🎧 本岛单词卡片（点一下立刻听豆包真美音）：</div>
+      <div class="word-deck" id="hub-words"></div>
+    </div>
+  </section>
+
+  <!-- 3. Battle Screen -->
+  <section class="screen" id="scr-battle">
+    <div class="battle-wrap">
+      <div class="arena-stage">
+        <div class="fighter-box">
+          <div class="fighter-art" id="b-hero"></div>
+          <div>
+            <div style="font-weight:900;font-size:15px">{名}勇士 · 剑 +<span id="b-sword">1</span></div>
+            <div class="meter ult"><i id="b-ult-bar" style="width:0%"></i></div>
+            <div style="font-size:12.5px;margin-top:3px;opacity:.9" id="b-combo-txt">连对 3 题放大招！</div>
+          </div>
+        </div>
+
+        <div class="arena-mid">
+          <div class="mode-badge" id="b-mode-badge">听音戳气球</div>
+          <div class="step-counter" id="b-step">第 1 / 7 题</div>
+        </div>
+
+        <div class="fighter-box right">
+          <div>
+            <div style="font-weight:900;font-size:15px" id="b-boss-name">大钳螃蟹王</div>
+            <div class="meter hp"><i id="b-hp-bar" style="width:100%"></i></div>
+            <div style="font-size:12.5px;margin-top:3px;opacity:.9" id="b-hp-txt">还剩 7 滴血</div>
+          </div>
+          <div class="fighter-art" id="b-boss"></div>
+        </div>
+
+        <div class="sword-banner" id="sword-banner">⚡ 宝剑大招！连击暴击！ ⚡</div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-header" id="q-header"></div>
+        <div class="q-body" id="q-body"></div>
+        <div class="feedback-bar" id="q-feedback">准备好啦，开始挑战吧！</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Win Screen -->
+  <section class="screen" id="scr-win">
+    <div class="win-card" id="win-card"></div>
+  </section>
+</div>
+
+<!-- Companion Album Dialog -->
+<dialog id="dlg-pets" closedby="any" aria-labelledby="dlg-pets-title">
+  <div class="dlg-head">
+    <h1 id="dlg-pets-title">🐾 海岛伙伴图鉴（点伙伴听英文打招呼）</h1>
+    <form method="dialog"><button type="submit" class="btn light" autofocus>关闭</button></form>
+  </div>
+  <div class="dlg-body">
+    <div class="pet-grid" id="pet-grid"></div>
+  </div>
+</dialog>
+
+<!-- Dad Stats Dialog -->
+<dialog id="dlg-dad" closedby="any" aria-labelledby="dlg-dad-title">
+  <div class="dlg-head">
+    <h1 id="dlg-dad-title">👨‍👦 家长看板 · 学习情况与薄弱题型</h1>
+    <form method="dialog"><button type="submit" class="btn light" autofocus>关闭</button></form>
+  </div>
+  <div class="dlg-body" id="dad-body"></div>
+</dialog>
+
+<script src="curriculum.js"></script>
+<script src="audio_manifest.js"></script>
+<script src="art.js"></script>
+<script>
+(function () {
+  // Safari fallback for <dialog closedby="any"> per modern-web-guidance
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+      dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+    }
+  }
+
+  const CUR = window.CURRICULUM;
+  const AMAP = window.AUDIO_MAP || {};
+  const STORE_KEY = "g2_english_vit_v1";
+
+  const TYPE_LABELS = {
+    balloon: "① 听音戳气球",
+    match: "② 中英消消乐",
+    spell: "③ 积木拼单词",
+    train: "④ 小火车拼句子",
+    translate: "⑤ 双向趣味翻译",
+    grammar: "⑥ 语法机关填空",
+    dialogue: "⑦ 生活小剧场"
+  };
+
+  const STAGES = [
+    { k: "vocab", icon: "🎈", name: "词汇探险", desc: "听音戳气球 + 中英消消乐" },
+    { k: "forge", icon: "🧱", name: "拼词工坊", desc: "积木拼单词 + 语法机关填空" },
+    { k: "story", icon: "🚂", name: "句子剧场", desc: "小火车拼句 + 双向翻译 + 小剧场" },
+    { k: "boss", icon: "👑", name: "岛主大挑战", desc: "7 种题型全混战 · 赢了收服伙伴" }
+  ];
+
+  // State persistence (works standalone in localStorage, also talks to G2Game if hosted there)
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return {
+      coins: 100,
+      sword: 1,
+      stars: {},
+      pets: [],
+      miss: {},
+      typeStats: {}
+    };
+  }
+  let S = loadSave();
+  function saveState() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {}
+    renderTopbar();
+  }
+
+  // Optional sync only when mounted under G2Game's /english route
+  const ON_G2_SERVER = location.protocol.startsWith("http") && location.pathname.startsWith("/english");
+  if (ON_G2_SERVER) {
+    fetch("/api/english").then(r => r.ok ? r.json() : null).then(d => {
+      if (d && typeof d.coins === "number") {
+        S.coins = d.coins;
+        if (typeof d.sword === "number") S.sword = d.sword;
+        (d.pets || []).forEach(p => { if (!S.pets.includes(p)) S.pets.push(p); });
+        const back = { vocab: "vocab", forge: "forge", story: "story", king: "boss" };
+        Object.entries(d.stars || {}).forEach(([k, v]) => {
+          const [n, st] = k.split("-");
+          if (back[st]) S.stars[`${n}-${back[st]}`] = Math.max(S.stars[`${n}-${back[st]}`] || 0, v);
+        });
+        saveState();
+        if (typeof renderMap === "function") try { renderMap(); } catch (e) {}
+      }
+    }).catch(() => {});
+  }
+
+  // ---------------- Doubao MP3 Voice + Tactile WebAudio SFX ----------------
+  let currentAudio = null;
+  let AC = null;
+  function ensureAC() {
+    if (!AC) {
+      try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    }
+    if (AC && AC.state === "suspended") AC.resume().catch(() => {});
+  }
+
+  function playVoice(text, opts = {}) {
+    ensureAC();
+    const speaker = opts.speaker || "en_f";
+    const slow = !!opts.slow;
+    const key = `${speaker}|${slow ? "slow" : "norm"}|${String(text).trim().toLowerCase()}`;
+    const fallbackKey = `${speaker}|norm|${String(text).trim().toLowerCase()}`;
+    const src = AMAP[key] || AMAP[fallbackKey];
+    if (!src) return;
+    if (currentAudio) {
+      try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) {}
+    }
+    const au = new Audio(src);
+    currentAudio = au;
+    // 12-04：返回「读完了」的 Promise，跳下一题前等它
+    let doneFn = null;
+    voiceDone = new Promise(res => {
+      doneFn = res;
+      au.addEventListener("ended", res); au.addEventListener("error", res); au.addEventListener("pause", res);
+      setTimeout(res, 9000);
+    });
+    au.play().catch(() => doneFn && doneFn());
+  }
+  let voiceDone = Promise.resolve();
+  // 至少等 minMs，并且等正在读的那句读完（再留一点点空）
+  function afterVoice(minMs, fn) {
+    const t0 = Date.now();
+    setTimeout(() => {
+      voiceDone.then(() => setTimeout(fn, Math.max(250, minMs - (Date.now() - t0))));
+    }, 400);
+  }
+
+  function playCheer(id) {
+    const c = CUR.cheers[id];
+    if (c) playVoice(c.text, { speaker: c.speaker });
+  }
+
+  function playTone(freqs, dur = 0.1, type = "sine", gainVal = 0.18) {
+    ensureAC();
+    if (!AC) return;
+    let t = AC.currentTime;
+    freqs.forEach(f => {
+      const o = AC.createOscillator();
+      const g = AC.createGain();
+      o.type = type;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(gainVal, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g);
+      g.connect(AC.destination);
+      o.start(t);
+      o.stop(t + dur);
+      t += dur * 0.78;
+    });
+  }
+  const sfxClick = () => playTone([520], 0.06, "triangle", 0.14);
+  const sfxOk = () => playTone([587, 784, 1046], 0.11, "sine", 0.2);
+  const sfxNo = () => playTone([280, 210], 0.15, "triangle", 0.16);
+  const sfxToot = () => playTone([440, 554, 659, 880], 0.12, "triangle", 0.2);
+  const sfxCombo = () => playTone([523, 659, 784, 1047, 1319], 0.1, "sawtooth", 0.12);
+  const sfxWin = () => playTone([523, 659, 784, 1047, 1319, 1568], 0.14, "sine", 0.2);
+
+  // Helpers
+  const $ = id => document.getElementById(id);
+  const shuf = arr => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function showScreen(name) {
+    document.querySelectorAll(".screen").forEach(el => el.classList.toggle("active", el.id === "scr-" + name));
+    $("btn-home").style.display = name === "map" ? "none" : "inline-flex";
+  }
+
+  function renderTopbar() {
+    $("ui-sword").textContent = S.sword || 1;
+    $("ui-coins").textContent = S.coins || 0;
+    const totalStars = Object.values(S.stars || {}).reduce((a, b) => a + b, 0);
+    $("ui-stars").textContent = totalStars;
+  }
+
+  // ---------------- Screen 1: Map ----------------
+  function renderMap() {
+    renderTopbar();
+    $("map-hero-art").innerHTML = getArt("hero");
+    $("map-grid").innerHTML = CUR.units.map((u, idx) => {
+      const stCount = STAGES.reduce((acc, st) => acc + (S.stars[`${u.n}-${st.k}`] || 0), 0);
+      const hasPet = (S.pets || []).includes(u.companion.id);
+      return `<div class="island-card" role="button" tabindex="0" onclick="openIsland(${idx})" onkeydown="if(event.key==='Enter'||event.key===' ')openIsland(${idx})">
+        <span class="island-unit" style="background:${u.color}">Unit ${u.n}</span>
+        <div class="island-art">${getArt(u.companion.art)}</div>
+        <div class="island-name">${u.name}</div>
+        <div class="island-en">${u.en}</div>
+        <div class="island-stars">⭐ ${stCount} / 12</div>
+        <div class="island-pet-badge">${hasPet ? `✅ 已收服：${u.companion.name}` : `🐾 伙伴：${u.companion.name}`}</div>
+      </div>`;
+    }).join("");
+  }
+
+  window.goMap = function () {
+    if (currentAudio) { try { currentAudio.pause(); } catch (e) {} }
+    renderMap();
+    showScreen("map");
+  };
+
+  // ---------------- Screen 2: Island Hub ----------------
+  let currentUnit = null;
+  window.openIsland = function (idx) {
+    currentUnit = CUR.units[idx];
+    const u = currentUnit;
+    $("hub-art").innerHTML = getArt(u.companion.art);
+    $("hub-title").textContent = `Unit ${u.n} · ${u.name}`;
+    $("hub-en").textContent = u.en;
+    $("hub-desc").textContent = `4 大关卡循序渐进，打赢「${u.bossName}」就能收服伙伴「${u.companion.name}」！`;
+    $("hub-say-btn").onclick = () => playVoice(`Unit ${u.n}. ${u.en}!`);
+
+    $("hub-stages").innerHTML = STAGES.map(st => {
+      const stars = S.stars[`${u.n}-${st.k}`] || 0;
+      return `<div class="stage-card ${st.k === "boss" ? "boss" : ""}" role="button" tabindex="0" onclick="startStage('${st.k}')" onkeydown="if(event.key==='Enter'||event.key===' ')startStage('${st.k}')">
+        <div class="stage-icon">${st.icon}</div>
+        <div class="stage-name">${st.name}</div>
+        <div class="stage-tags">${st.desc}</div>
+        <div class="stage-stars">${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}</div>
+      </div>`;
+    }).join("");
+
+    $("hub-words").innerHTML = u.words.map(w =>
+      `<button type="button" class="word-chip" onclick="sayWord('${esc(w.en)}')">🔊 ${esc(w.en)} <small>${esc(w.zh)}</small></button>`
+    ).join("");
+
+    showScreen("hub");
+    playVoice(`Unit ${u.n}. ${u.en}!`);
+  };
+
+  window.sayWord = function (w) { playVoice(w); };
+
+  // ---------------- Question Builders (7 Distinct Types) ----------------
+  function mkBalloon(w, pool) {
+    const dist = shuf(pool.filter(x => x.en !== w.en && x.art !== w.art)).slice(0, 3);
+    return { type: "balloon", key: w.en, say: w.en, word: w, opts: shuf([w, ...dist]) };
+  }
+
+  function mkMatch(pool) {
+    const items = shuf(pool).slice(0, 4);
+    return {
+      type: "match",
+      key: items.map(x => x.en).join("/"),
+      left: shuf(items),
+      right: shuf(items)
+    };
+  }
+
+  function mkSpell(w) {
+    if (w.tiles) {
+      const letters = shuf([...w.tiles, ...(w.extra || [])]);
+      return {
+        type: "spell",
+        key: w.en,
+        word: w,
+        mode: "tiles",
+        target: w.tiles,
+        slots: w.tiles.map(() => null),
+        bank: letters.map((ch, idx) => ({ id: idx, ch, used: false }))
+      };
+    }
+    const chars = w.spell.split("");
+    const bankLetters = shuf(w.pool.slice());
+    return {
+      type: "spell",
+      key: w.en,
+      word: w,
+      mode: "blanks",
+      template: chars,
+      target: w.missing,
+      slots: w.missing.map(() => null),
+      bank: bankLetters.map((ch, idx) => ({ id: idx, ch, used: false }))
+    };
+  }
+
+  function mkTrain(s) {
+    const tokens = s.tokens.slice();
+    const bankList = tokens.slice();
+    if (s.distractor) bankList.push(s.distractor);
+    return {
+      type: "train",
+      key: s.en,
+      sent: s,
+      target: tokens,
+      placed: [],
+      bank: shuf(bankList).map((tok, idx) => ({ id: idx, tok, used: false }))
+    };
+  }
+
+  function mkTranslate(s, dir) {
+    const d = dir || (Math.random() < 0.55 ? "en2zh" : "zh2en");
+    if (d === "en2zh") {
+      return {
+        type: "translate",
+        dir: "en2zh",
+        key: s.en,
+        sent: s,
+        ans: s.zh,
+        opts: shuf([s.zh, ...(s.zhTraps || [])])
+      };
+    }
+    // zh2en: pick 2 other English sentences from same unit
+    const unitPool = currentUnit ? currentUnit.sentences : CUR.units[0].sentences;
+    const others = shuf(unitPool.filter(x => x.en !== s.en)).slice(0, 2).map(x => x.en);
+    return {
+      type: "translate",
+      dir: "zh2en",
+      key: s.en,
+      sent: s,
+      ans: s.en,
+      opts: shuf([s.en, ...others])
+    };
+  }
+
+  function mkGrammar(g) {
+    return {
+      type: "grammar",
+      key: g.tpl.replace("___", g.ans),
+      gram: g,
+      full: g.tpl.replace("___", g.ans),
+      opts: shuf(g.opts)
+    };
+  }
+
+  function mkDialogue(d) {
+    return {
+      type: "dialogue",
+      key: d.ans,
+      dlg: d,
+      opts: shuf(d.opts)
+    };
+  }
+
+  // ---------------- Stage Orchestration ----------------
+  let B = null; // Active battle
+
+  function startBattle(meta, qs) {
+    B = {
+      meta,
+      qs,
+      hp: qs.length,
+      maxHp: qs.length,
+      step: 1,
+      totalInitial: qs.length,
+      combo: 0,
+      misses: 0,
+      missedWords: [],
+      lock: false
+    };
+    $("b-hero").innerHTML = getArt("hero");
+    $("b-boss").innerHTML = getArt(meta.bossArt || "crab_boss");
+    $("b-boss-name").textContent = meta.bossName || "海岛大怪王";
+    $("b-sword").textContent = S.sword || 1;
+    showScreen("battle");
+    updateArena();
+    renderQuestion();
+  }
+
+  window.startStage = function (stageKey) {
+    const u = currentUnit;
+    let qs = [];
+    if (stageKey === "vocab") {
+      const ws = shuf(u.words);
+      qs = [
+        mkBalloon(ws[0], u.words),
+        mkBalloon(ws[1], u.words),
+        mkMatch(u.words),
+        mkBalloon(ws[2], u.words),
+        mkBalloon(ws[3], u.words),
+        mkMatch(u.words)
+      ];
+    } else if (stageKey === "forge") {
+      const ws = shuf(u.words);
+      const gs = shuf(u.grammar);
+      qs = [
+        mkSpell(ws[0]),
+        mkGrammar(gs[0]),
+        mkSpell(ws[1]),
+        mkGrammar(gs[1]),
+        mkSpell(ws[2]),
+        mkGrammar(gs[2])
+      ];
+    } else if (stageKey === "story") {
+      const ss = shuf(u.sentences);
+      const ds = shuf(u.dialogues);
+      qs = [
+        mkTrain(ss[0]),
+        mkTranslate(ss[1], "en2zh"),
+        mkDialogue(ds[0]),
+        mkTrain(ss[2]),
+        mkTranslate(ss[3] || ss[0], "zh2en"),
+        mkDialogue(ds[1] || ds[0])
+      ];
+    } else {
+      // Boss: all 7 exercise types mixed!
+      const ws = shuf(u.words);
+      const ss = shuf(u.sentences);
+      const gs = shuf(u.grammar);
+      const ds = shuf(u.dialogues);
+      qs = [
+        mkBalloon(ws[0], u.words),
+        mkMatch(u.words),
+        mkSpell(ws[1]),
+        mkTrain(ss[0]),
+        mkTranslate(ss[1], "en2zh"),
+        mkGrammar(gs[0]),
+        mkDialogue(ds[0])
+      ];
+    }
+    startBattle({
+      mode: "unit",
+      unit: u,
+      stageKey,
+      bossName: stageKey === "boss" ? `👑 ${u.bossName}` : `${u.name}守卫`,
+      bossArt: u.bossArt
+    }, qs);
+  };
+
+  // One-click Showcase: all 7 exercise types in exact order using Unit 1!
+  window.startShowcase = function () {
+    const u = CUR.units[0];
+    currentUnit = u;
+    const qs = [
+      mkBalloon(u.words[9], u.words),       // lollipop
+      mkMatch(u.words.slice(0, 6)),         // sense words match
+      mkSpell(u.words[5]),                  // rabbit (r_bb_t)
+      mkTrain(u.sentences[1]),              // I can smell the flowers.
+      mkTranslate(u.sentences[0], "en2zh"), // I can see an ant.
+      mkGrammar(u.grammar[0]),              // I can see ___ ant.
+      mkDialogue(u.dialogues[0])            // Look over there! What can you see?
+    ];
+    startBattle({
+      mode: "showcase",
+      unit: u,
+      stageKey: "boss",
+      bossName: "✨ 7 大玩法体验王",
+      bossArt: u.bossArt
+    }, qs);
+  };
+
+  // Daily 5-min Mixed Treasure Hunt across all 5 units (prioritizes missed words)
+  window.startDailyHunt = function () {
+    const units = shuf(CUR.units);
+    currentUnit = units[0];
+    const qs = [
+      mkBalloon(shuf(units[0].words)[0], units[0].words),
+      mkMatch(units[1].words),
+      mkSpell(shuf(units[2].words)[0]),
+      mkTrain(shuf(units[3].sentences)[0]),
+      mkTranslate(shuf(units[4].sentences)[0], "en2zh"),
+      mkGrammar(shuf(units[0].grammar)[0]),
+      mkDialogue(shuf(units[3].dialogues)[0]),
+      mkSpell(shuf(units[4].words)[0])
+    ];
+    startBattle({
+      mode: "daily",
+      unit: units[0],
+      stageKey: "daily",
+      bossName: "🧭 寻宝宝箱守护龙",
+      bossArt: "dragon_boss"
+    }, qs);
+  };
+
+  function updateArena() {
+    const pct = Math.max(0, Math.round((B.hp / B.maxHp) * 100));
+    $("b-hp-bar").style.width = pct + "%";
+    $("b-hp-txt").textContent = `还剩 ${B.hp} 滴血`;
+    const ultPct = Math.min(100, (B.combo % 3) * 34);
+    $("b-ult-bar").style.width = (B.combo > 0 && B.combo % 3 === 0 ? 100 : ultPct) + "%";
+    $("b-combo-txt").textContent = B.combo >= 3 ? `🔥 连对 ${B.combo} 题！剑气满格` : `连对 ${B.combo} / 3 触发大招`;
+    $("b-step").textContent = `还剩 ${B.qs.length} 关`;
+  }
+
+  function recordStat(type, ok, key) {
+    const ts = S.typeStats[type] || { ok: 0, miss: 0 };
+    if (ok) ts.ok++;
+    else ts.miss++;
+    S.typeStats[type] = ts;
+    if (!ok && key) {
+      S.miss[key] = (S.miss[key] || 0) + 1;
+      if (!B.missedWords.includes(key)) B.missedWords.push(key);
+    }
+    saveState();
+  }
+
+  function setFeedback(text, kind = "") {
+    const fb = $("q-feedback");
+    fb.className = "feedback-bar" + (kind ? " " + kind : "");
+    fb.textContent = text;
+  }
+
+  function onQuestionSuccess(readText, tipText) {
+    B.lock = true;
+    B.combo++;
+    const q = B.qs[0];
+    recordStat(q.type, true, q.key);
+
+    // Attack animation
+    const hero = $("b-hero");
+    const boss = $("b-boss");
+    hero.classList.add("atk");
+    setTimeout(() => {
+      hero.classList.remove("atk");
+      boss.classList.remove("hit");
+      void boss.offsetWidth;
+      boss.classList.add("hit");
+      B.hp = Math.max(0, B.hp - 1);
+      updateArena();
+    }, 180);
+
+    if (B.combo % 3 === 0) {
+      sfxCombo();
+      let bonusHit = 0;
+      if ((S.sword || 1) >= 3 && B.qs.length > 2) {
+        const lastQ = B.qs[B.qs.length - 1];
+        if (lastQ && !B.missedWords.includes(lastQ.key)) {
+          B.qs.pop();
+          bonusHit = 1;
+          setTimeout(() => { B.hp = Math.max(0, B.hp - 1); updateArena(); }, 220);
+        }
+      }
+      const sb = $("sword-banner");
+      sb.textContent = bonusHit
+        ? `⚡ 宝剑 +${S.sword} 破甲大招！连斩 2 滴血！ ⚡`
+        : `⚡ 木剑 +${S.sword} 暴击大招！连对 ${B.combo} 题！ ⚡`;
+      sb.classList.add("show");
+      setTimeout(() => sb.classList.remove("show"), 1200);
+      if (readText) setTimeout(() => playVoice(readText), 250);
+    } else {
+      sfxOk();
+      if (readText) playVoice(readText);
+      else playCheer(["ok1", "ok2", "ok3", "ok4"][B.combo % 4]);
+    }
+
+    setFeedback(`✅ 太棒了！${tipText || readText || ""}`, "ok");
+    B.qs.shift();
+    afterVoice(1500, () => {
+      if (B.qs.length === 0) finishBattle();
+      else renderQuestion();
+    });
+  }
+
+  function onQuestionWrong(hintText, requeue = true, readCorrect = "") {
+    B.combo = 0;
+    if (!(window.XRApple && XRApple.shield())) B.misses++;
+    const q = B.qs[0];
+    recordStat(q.type, false, q.key);
+    sfxNo();
+    const boss = $("b-boss");
+    boss.classList.remove("laugh");
+    void boss.offsetWidth;
+    boss.classList.add("laugh");
+    updateArena();
+    setFeedback(`💡 ${hintText}`, "no");
+
+    if (requeue) {
+      B.lock = true;
+      if (readCorrect) setTimeout(() => playVoice(readCorrect), 350);
+      B.qs.push(B.qs.shift());
+      afterVoice(2200, () => renderQuestion());
+    }
+  }
+
+  // ---------------- Render Each of the 7 Mechanics ----------------
+  function renderQuestion() {
+    const q = B.qs[0];
+    B.lock = false;
+    $("b-mode-badge").textContent = TYPE_LABELS[q.type] || "冒险挑战";
+    updateArena();
+    const hd = $("q-header");
+    const bd = $("q-body");
+    setFeedback("仔细听声音，动手选或拼出答案吧！");
+
+    if (q.type === "balloon") {
+      hd.innerHTML = `
+        <button type="button" class="spk-btn" aria-label="听单词" onclick="playCur()">🔊 听单词</button>
+        <span>听声音，戳破正确的气球！</span>
+        <button type="button" class="spk-btn slow" aria-label="慢速听" onclick="playCur(true)">🐢 慢速</button>
+      `;
+      bd.innerHTML = `<div class="balloon-grid">${q.opts.map((o, i) => `
+        <button type="button" class="balloon b${i}" onclick="pickBalloon(${i}, this)">
+          <div class="balloon-pic">${getArt(o.art)}</div>
+          <div class="balloon-label">${esc(o.zh)}</div>
+        </button>`).join("")}</div>`;
+      window.playCur = (slow) => playVoice(q.say, { slow: !!slow });
+      setTimeout(() => playVoice(q.say), 260);
+    }
+
+    else if (q.type === "match") {
+      hd.innerHTML = `<span>🎯 中英消消乐：先点左边英文（会发音），再点右边对应图卡！</span>`;
+      q.selLeft = null;
+      q.selRight = null;
+      q.matched = new Set();
+      bd.innerHTML = `<div class="match-board">
+        <div class="match-col" id="m-left">${q.left.map((o, i) => `
+          <button type="button" class="match-item" data-en="${esc(o.en)}" onclick="pickMatch('L', ${i}, this)">
+            <span>🔊 ${esc(o.en)}</span>
+          </button>`).join("")}</div>
+        <div class="match-col" id="m-right">${q.right.map((o, i) => `
+          <button type="button" class="match-item" data-en="${esc(o.en)}" onclick="pickMatch('R', ${i}, this)">
+            <span class="mini-art">${getArt(o.art)}</span>
+            <span>${esc(o.zh)}</span>
+          </button>`).join("")}</div>
+      </div>`;
+    }
+
+    else if (q.type === "spell") {
+      hd.innerHTML = `
+        <button type="button" class="spk-btn" aria-label="听单词" onclick="playCur()">🔊 听发音</button>
+        <span>🧱 积木拼单词：点下面字母砖填进空槽！</span>
+        <button type="button" class="spk-btn slow" aria-label="慢速听" onclick="playCur(true)">🐢 慢速</button>
+      `;
+      window.playCur = (slow) => playVoice(q.word.en, { slow: !!slow });
+      renderSpellBody(q);
+      setTimeout(() => playVoice(q.word.en), 260);
+    }
+
+    else if (q.type === "train") {
+      hd.innerHTML = `
+        <span>🚂 小火车拼句子：按顺序点词砖装上车厢（点词就会读）！</span>
+        <button type="button" class="spk-btn slow" aria-label="听整句提示" onclick="playCur(true)">🐢 听整句提示</button>
+      `;
+      window.playCur = (slow) => playVoice(q.sent.en, { slow: !!slow });
+      renderTrainBody(q);
+    }
+
+    else if (q.type === "translate") {
+      const isEn2Zh = q.dir === "en2zh";
+      hd.innerHTML = isEn2Zh
+        ? `<button type="button" class="spk-btn" onclick="playCur()">🔊 听英文</button><span>🔄 英译中：选出最准确的中文意思！</span><button type="button" class="spk-btn slow" onclick="playCur(true)">🐢 慢速</button>`
+        : `<span>🔄 中译英：下面哪句英文表达最准确？</span>`;
+      window.playCur = (slow) => playVoice(q.sent.en, { slow: !!slow });
+      bd.innerHTML = `
+        <div class="prompt-visual">
+          <div class="prompt-pic">${getArt(q.sent.art)}</div>
+          <div class="sentence-banner">${esc(isEn2Zh ? q.sent.en : q.sent.zh)}</div>
+        </div>
+        <div class="choice-list">${q.opts.map((opt, i) => `
+          <button type="button" class="choice-card" onclick="pickTranslate(${i}, this)">${esc(opt)}</button>
+        `).join("")}</div>
+      `;
+      if (isEn2Zh) setTimeout(() => playVoice(q.sent.en), 260);
+    }
+
+    else if (q.type === "grammar") {
+      hd.innerHTML = `
+        <span>⚙️ 语法小机关：挑一块对的零件卡进句子里！</span>
+        <button type="button" class="spk-btn slow" onclick="playCur(true)">🐢 听完整句子</button>
+      `;
+      window.playCur = (slow) => playVoice(q.full, { slow: !!slow });
+      const parts = q.gram.tpl.split("___");
+      bd.innerHTML = `
+        <div class="prompt-visual">
+          <div class="prompt-pic">${getArt(q.gram.art)}</div>
+          <div class="sentence-banner">${esc(parts[0])}<span class="gear-slot" id="gear-slot">⚙️ ?</span>${esc(parts[1] || "")}</div>
+        </div>
+        <div class="choice-list">${q.opts.map((opt, i) => `
+          <button type="button" class="choice-card" onclick="pickGrammar(${i}, this)">${esc(opt)}</button>
+        `).join("")}</div>
+      `;
+    }
+
+    else if (q.type === "dialogue") {
+      hd.innerHTML = `
+        <button type="button" class="spk-btn" onclick="playCur()">🔊 听男声提问</button>
+        <span>🎭 生活小剧场：听懂对方问什么，选出最合适的英文回答！</span>
+        <button type="button" class="spk-btn slow" onclick="playCur(true)">🐢 慢速</button>
+      `;
+      window.playCur = (slow) => playVoice(q.dlg.ask, { speaker: "en_m", slow: !!slow });
+      bd.innerHTML = `
+        <div class="theater-stage">
+          <div class="npc-col">
+            <div style="width:82px;height:82px">${getArt(q.dlg.npcArt || "guide")}</div>
+            <span class="npc-name">${esc(q.dlg.npc)}</span>
+          </div>
+          <div class="bubble">
+            <div class="bubble-en">“${esc(q.dlg.ask)}”</div>
+            <div class="bubble-zh" id="dlg-zh-hint">${esc(q.dlg.askZh)}</div>
+            <div style="margin-top:8px">
+              <button type="button" class="btn light" style="padding:5px 12px;font-size:13.5px;min-block-size:34px" onclick="document.getElementById('dlg-zh-hint').classList.toggle('show')">👀 看中文提示</button>
+            </div>
+          </div>
+          <div class="scene-prop">${getArt(q.dlg.sceneArt)}</div>
+        </div>
+        <div class="choice-list">${q.opts.map((opt, i) => `
+          <button type="button" class="choice-card" onclick="pickDialogue(${i}, this)">💬 ${esc(opt)}</button>
+        `).join("")}</div>
+      `;
+      setTimeout(() => playVoice(q.dlg.ask, { speaker: "en_m" }), 260);
+    }
+  }
+
+  // --- Handlers for each mechanic ---
+  window.pickBalloon = function (i, el) {
+    if (B.lock) return;
+    const q = B.qs[0];
+    const picked = q.opts[i];
+    if (picked.en === q.word.en) {
+      el.classList.add("right");
+      onQuestionSuccess(q.word.en, `${q.word.en} = ${q.word.zh}`);
+    } else {
+      el.classList.add("wrong");
+      onQuestionWrong(`再听一次哦！刚才念的是 ${q.word.en}（${q.word.zh}），等会儿再来考你！`, true, q.word.en);
+    }
+  };
+
+  window.pickMatch = function (side, idx, el) {
+    if (B.lock) return;
+    const q = B.qs[0];
+    if (side === "L") {
+      playVoice(q.left[idx].en);
+      document.querySelectorAll("#m-left .match-item").forEach(x => x.classList.remove("sel"));
+      el.classList.add("sel");
+      q.selLeft = { idx, el, en: q.left[idx].en };
+    } else {
+      sfxClick();
+      document.querySelectorAll("#m-right .match-item").forEach(x => x.classList.remove("sel"));
+      el.classList.add("sel");
+      q.selRight = { idx, el, en: q.right[idx].en };
+    }
+    if (q.selLeft && q.selRight) {
+      const L = q.selLeft, R = q.selRight;
+      q.selLeft = null; q.selRight = null;
+      if (L.en === R.en) {
+        sfxOk();
+        L.el.classList.remove("sel"); R.el.classList.remove("sel");
+        L.el.classList.add("matched"); R.el.classList.add("matched");
+        q.matched.add(L.en);
+        setFeedback(`✨ 配对成功：${L.en}！已消除 ${q.matched.size} / 4 组`, "ok");
+        if (q.matched.size === 4) {
+          onQuestionSuccess("", "4 组全部消除成功！");
+        }
+      } else {
+        sfxNo();
+        L.el.classList.remove("sel"); R.el.classList.remove("sel");
+        L.el.classList.add("bad"); R.el.classList.add("bad");
+        setTimeout(() => { L.el.classList.remove("bad"); R.el.classList.remove("bad"); }, 420);
+        recordStat("match", false, L.en);
+        setFeedback("差一点点！再听左边英文，重新配对哦～", "no");
+      }
+    }
+  };
+
+  function renderSpellBody(q) {
+    let slotIdx = 0;
+    let slotsHtml = "";
+    if (q.mode === "tiles") {
+      slotsHtml = q.slots.map((b, i) =>
+        b ? `<button type="button" class="l-slot filled" onclick="removeSpellTile(${i})">${esc(b.ch)}</button>`
+          : `<span class="l-slot blank">?</span>`
+      ).join("");
+    } else {
+      slotsHtml = q.template.map(ch => {
+        if (ch === " ") return `<span class="l-slot space"></span>`;
+        if (ch === "_") {
+          const i = slotIdx++;
+          const b = q.slots[i];
+          return b ? `<button type="button" class="l-slot filled" onclick="removeSpellTile(${i})">${esc(b.ch)}</button>`
+                   : `<span class="l-slot blank">_</span>`;
+        }
+        return `<span class="l-slot fixed">${esc(ch)}</span>`;
+      }).join("");
+    }
+    const bankHtml = q.bank.map((b, i) =>
+      `<button type="button" class="l-tile ${b.used ? "used" : ""}" onclick="addSpellTile(${i})">${esc(b.ch)}</button>`
+    ).join("");
+    $("q-body").innerHTML = `
+      <div class="spell-stage">
+        <div class="prompt-visual">
+          <div class="prompt-pic">${getArt(q.word.art)}</div>
+          <div class="prompt-zh">${esc(q.word.zh)}</div>
+        </div>
+        <div class="letter-slots">${slotsHtml}</div>
+        <div class="tile-bank">${bankHtml}</div>
+      </div>
+    `;
+  }
+
+  window.addSpellTile = function (bankIdx) {
+    if (B.lock) return;
+    const q = B.qs[0];
+    const emptyIdx = q.slots.findIndex(x => x === null);
+    if (emptyIdx < 0) return;
+    const tile = q.bank[bankIdx];
+    if (tile.used) return;
+    sfxClick();
+    tile.used = true;
+    q.slots[emptyIdx] = tile;
+    renderSpellBody(q);
+
+    // Auto check when all blanks filled
+    if (q.slots.every(x => x !== null)) {
+      const got = q.slots.map(x => x.ch).join("").toLowerCase();
+      const want = q.target.join("").toLowerCase();
+      if (got === want) {
+        onQuestionSuccess(q.word.en, `拼对啦！${q.word.en}（${q.word.zh}）`);
+      } else {
+        B.combo = 0;
+        if (!(window.XRApple && XRApple.shield())) B.misses++;
+        recordStat("spell", false, q.word.en);
+        sfxNo();
+        updateArena();
+        setFeedback(`再仔细看看哦！点黄色字母可以退回来重拼（提示：${q.word.en}）`, "no");
+        playVoice(q.word.en, { slow: true });
+      }
+    }
+  };
+
+  window.removeSpellTile = function (slotIdx) {
+    if (B.lock) return;
+    const q = B.qs[0];
+    const tile = q.slots[slotIdx];
+    if (!tile) return;
+    sfxClick();
+    tile.used = false;
+    q.slots[slotIdx] = null;
+    renderSpellBody(q);
+  };
+
+  function renderTrainBody(q) {
+    const carsHtml = q.target.map((_, i) => {
+      const b = q.placed[i];
+      return b
+        ? `<button type="button" class="train-car filled" onclick="removeTrainCar(${i})">${esc(b.tok)}</button>`
+        : `<span class="train-car">车厢 ${i + 1}</span>`;
+    }).join("");
+    const bankHtml = q.bank.map((b, i) =>
+      `<button type="button" class="word-brick ${b.used ? "used" : ""}" onclick="addTrainCar(${i})">${esc(b.tok)}</button>`
+    ).join("");
+    const full = q.placed.length === q.target.length;
+    $("q-body").innerHTML = `
+      <div class="prompt-visual">
+        <div class="prompt-pic">${getArt(q.sent.art)}</div>
+        <div class="prompt-zh">${esc(q.sent.zh)}</div>
+      </div>
+      <div class="train-track" id="train-track">
+        <div class="train-row">
+          <span class="train-engine" aria-hidden="true">🚂</span>
+          ${carsHtml}
+        </div>
+      </div>
+      <div class="tile-bank">${bankHtml}</div>
+      <div style="display:flex;gap:12px">
+        <button type="button" class="btn light" onclick="resetTrain()">↺ 清空车厢</button>
+        <button type="button" class="btn green" ${full ? "" : "disabled"} onclick="checkTrain()">🚦 发车检验！</button>
+      </div>
+    `;
+  }
+
+  window.addTrainCar = function (bankIdx) {
+    if (B.lock) return;
+    const q = B.qs[0];
+    if (q.placed.length >= q.target.length) return;
+    const item = q.bank[bankIdx];
+    if (item.used) return;
+    item.used = true;
+    q.placed.push(item);
+    // Speak individual word immediately via Doubao!
+    playVoice(item.tok.replace(/[.!?]+$/, ""));
+    renderTrainBody(q);
+  };
+
+  window.removeTrainCar = function (pos) {
+    if (B.lock) return;
+    const q = B.qs[0];
+    const [removed] = q.placed.splice(pos, 1);
+    if (removed) removed.used = false;
+    sfxClick();
+    renderTrainBody(q);
+  };
+
+  window.resetTrain = function () {
+    if (B.lock) return;
+    const q = B.qs[0];
+    q.placed = [];
+    q.bank.forEach(b => (b.used = false));
+    sfxClick();
+    renderTrainBody(q);
+  };
+
+  window.checkTrain = function () {
+    if (B.lock) return;
+    const q = B.qs[0];
+    const got = q.placed.map(x => x.tok).join(" ");
+    const want = q.target.join(" ");
+    if (got === want) {
+      sfxToot();
+      const tr = $("train-track");
+      if (tr) tr.classList.add("depart");
+      onQuestionSuccess(q.sent.en, `小火车出发！${q.sent.en}`);
+    } else {
+      B.combo = 0;
+      if (!(window.XRApple && XRApple.shield())) B.misses++;
+      recordStat("train", false, q.sent.en);
+      sfxNo();
+      updateArena();
+      setFeedback(`车厢顺序还差一点！点车厢能卸下来重排，或者先点右上角 🐢 听一遍整句～`, "no");
+      playVoice(q.sent.en, { slow: true });
+    }
+  };
+
+  window.pickTranslate = function (i, el) {
+    if (B.lock) return;
+    const q = B.qs[0];
+    const chosen = q.opts[i];
+    if (chosen === q.ans) {
+      el.classList.add("right");
+      onQuestionSuccess(q.sent.en, `${q.sent.en} = ${q.sent.zh}`);
+    } else {
+      el.classList.add("wrong");
+      onQuestionWrong(`正确意思是：${q.ans}（注意单复数和关键词哦！）`, true, q.sent.en);
+    }
+  };
+
+  window.pickGrammar = function (i, el) {
+    if (B.lock) return;
+    const q = B.qs[0];
+    const chosen = q.opts[i];
+    if (chosen === q.gram.ans) {
+      el.classList.add("right");
+      const slot = $("gear-slot");
+      if (slot) { slot.textContent = chosen; slot.classList.add("locked"); }
+      onQuestionSuccess(q.full, `${q.full} —— ${q.gram.tip}`);
+    } else {
+      el.classList.add("wrong");
+      onQuestionWrong(`小机关卡住啦！${q.gram.tip}`, true, q.full);
+    }
+  };
+
+  window.pickDialogue = function (i, el) {
+    if (B.lock) return;
+    const q = B.qs[0];
+    const chosen = q.opts[i];
+    if (chosen === q.dlg.ans) {
+      el.classList.add("right");
+      onQuestionSuccess(chosen, `对答如流！“${chosen}”`);
+    } else {
+      el.classList.add("wrong");
+      onQuestionWrong(`再听听对方问了什么，最自然的回答是：“${q.dlg.ans}”`, true, q.dlg.ans);
+    }
+  };
+
+  // ---------------- Finish Battle & Rewards ----------------
+  function finishBattle() {
+    sfxWin();
+    const stars = B.misses === 0 ? 3 : B.misses <= 2 ? 2 : 1;
+    const u = B.meta.unit;
+    const key = `${u.n}-${B.meta.stageKey}`;
+    const firstClear = B.meta.mode === "unit" && !S.stars[key];
+    let reward = B.meta.stageKey === "boss" ? (firstClear ? 50 : 15) : (firstClear ? 30 : 10);
+    if (B.meta.mode === "showcase") reward = 40;
+    if (B.meta.mode === "daily") reward = 35;
+
+    if (B.meta.mode === "unit" || (B.meta.mode === "showcase" && !ON_G2_SERVER)) {
+      S.stars[key] = Math.max(S.stars[key] || 0, stars);
+    }
+    if (!ON_G2_SERVER) S.coins = (S.coins || 0) + reward;
+
+    let unlockedPet = null;
+    if ((B.meta.stageKey === "boss" || B.meta.mode === "showcase") && !S.pets.includes(u.companion.id)) {
+      S.pets.push(u.companion.id);
+      unlockedPet = u.companion;
+    }
+    saveState();
+
+    // Sync to G2Game backend if running under it
+    // 12-01 小助手接入：金币以冒险岛钱包为准，一键体验和每日寻宝也记进去（stage=mix）
+    if (ON_G2_SERVER) {
+      const isUnit = B.meta.mode === "unit";
+      const mappedStage = isUnit ? ({ vocab: "vocab", forge: "forge", story: "story", boss: "king" }[B.meta.stageKey] || "king") : "mix";
+      fetch("/api/english/done", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ unit: isUnit ? u.n : 0, stage: mappedStage, stars, miss: B.missedWords, pet: unlockedPet ? unlockedPet.id : "" })
+      }).then(r => r.json()).then(d => {
+        const el = document.querySelector("#win-card .win-coins");
+        if (!d || !d.ok) { if (el) el.textContent = "金币没记上，跟家长说一声"; return; }
+        S.coins = d.coins; saveState();
+        if (el) el.textContent = (d.got ? `🪙 +${d.got} 金币` : (d.msg || "🪙 +0")) + (d.dew ? ` · 💧 +${d.dew} 阳光露水` : "");
+      }).catch(() => {
+        const el = document.querySelector("#win-card .win-coins");
+        if (el) el.textContent = "金币没记上（连不上冒险岛），跟家长说一声";
+      });
+    }
+
+    const petHtml = unlockedPet ? `
+      <div class="win-pet" role="button" tabindex="0" onclick="sayWord('${esc(unlockedPet.greet)}')">
+        <div class="win-pet-art">${getArt(unlockedPet.art)}</div>
+        <div>
+          <div style="font-size:17px;font-weight:900;color:var(--green-deep)">🎉 新伙伴加入：${esc(unlockedPet.name)}！</div>
+          <div style="font-size:14px;color:var(--muted);margin-top:3px">${esc(unlockedPet.greetZh)}（点我听英文）</div>
+        </div>
+      </div>` : "";
+
+    const missHtml = B.missedWords.length
+      ? `<p style="font-size:15px;color:var(--muted)">本次回炉巩固的词句：${B.missedWords.map(w => `<b>${esc(w)}</b>`).join("、")}</p>`
+      : `<p style="font-size:16px;font-weight:800;color:var(--green-deep)">一题都没错，完美通关！</p>`;
+
+    $("win-card").innerHTML = `
+      <div style="font-size:66px">${B.meta.stageKey === "boss" ? "👑" : "🎉"}</div>
+      <h2>${B.meta.stageKey === "boss" ? "打败岛主大怪王！" : "闯关成功！"}</h2>
+      <div class="win-stars">${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}</div>
+      <div class="win-coins">${ON_G2_SERVER ? "🪙 金币记账中…" : `🪙 +${reward} 金币`}</div>
+      ${petHtml}
+      ${missHtml}
+      <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px">
+        <button type="button" class="btn light" onclick="goMap()">🗺️ 回海岛地图</button>
+        <button type="button" class="btn big" onclick="openIsland(${CUR.units.indexOf(u)})">继续下一关 ➜</button>
+      </div>
+    `;
+    showScreen("win");
+    playCheer(B.meta.stageKey === "boss" ? "boss_win" : "win");
+  }
+
+  // ---------------- Dialogs: Companion Album & Dad Stats ----------------
+  window.openPets = function () {
+    $("pet-grid").innerHTML = CUR.units.map(u => {
+      const c = u.companion;
+      const unlocked = (S.pets || []).includes(c.id);
+      return `<div class="pet-card ${unlocked ? "" : "locked"}" ${unlocked ? `role="button" tabindex="0" onclick="sayWord('${esc(c.greet)}')"` : ""}>
+        <div class="pet-art">${getArt(c.art)}</div>
+        <div style="font-weight:900;font-size:17px">${esc(c.name)}</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px">${unlocked ? `🔊 点我听英文打招呼` : `打赢 Unit ${u.n} 岛主解锁`}</div>
+      </div>`;
+    }).join("");
+    $("dlg-pets").showModal();
+  };
+
+  window.openDad = function () {
+    if (sessionStorage.getItem("xr_dad_ok") !== "1") {
+      const a = 13 + Math.floor(Math.random() * 11), b = 12 + Math.floor(Math.random() * 11);
+      const ans = prompt(`家长查看门禁：请先口算 ${a} × ${b} = ?`);
+      if (ans === null) return;
+      if (+ans !== a * b) { alert("得数不对哦"); return; }
+      sessionStorage.setItem("xr_dad_ok", "1");
+    }
+    const unitRows = CUR.units.map(u => {
+      const cells = STAGES.map(st => {
+        const n = S.stars[`${u.n}-${st.k}`] || 0;
+        return `<td>${n ? "⭐".repeat(n) : "—"}</td>`;
+      }).join("");
+      return `<tr><td><b>Unit ${u.n}</b> ${esc(u.name)}</td>${cells}</tr>`;
+    }).join("");
+
+    const typeRows = Object.entries(TYPE_LABELS).map(([k, label]) => {
+      const st = S.typeStats[k] || { ok: 0, miss: 0 };
+      const tot = st.ok + st.miss;
+      const pct = tot ? Math.round((st.ok / tot) * 100) + "%" : "未练";
+      return `<tr><td>${label}</td><td>${st.ok}</td><td>${st.miss}</td><td><b>${pct}</b></td></tr>`;
+    }).join("");
+
+    const topMiss = Object.entries(S.miss || {}).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const missTxt = topMiss.length ? topMiss.map(([w, n]) => `${esc(w)}（错 ${n} 次）`).join("、") : "还没有错题记录";
+
+    $("dad-body").innerHTML = `
+      <p><strong>当前进度：</strong>🪙 ${S.coins} 金币 · 🗡️ 木剑 +${S.sword} · 已收服伙伴 ${(S.pets || []).length} / 5</p>
+      <p><strong>常错词句：</strong>${missTxt}</p>
+      <h3 style="margin:14px 0 6px">各单元通关星级</h3>
+      <table class="stat-table">
+        <thead><tr><th>单元</th><th>词汇探险</th><th>拼词工坊</th><th>句子剧场</th><th>岛主大挑战</th></tr></thead>
+        <tbody>${unitRows}</tbody>
+      </table>
+      <h3 style="margin:14px 0 6px">7 种题型薄弱项统计</h3>
+      <table class="stat-table">
+        <thead><tr><th>题型</th><th>答对</th><th>出错</th><th>正确率</th></tr></thead>
+        <tbody>${typeRows}</tbody>
+      </table>
+      ${ON_G2_SERVER ? `<div style="margin-top:10px"><button type="button" class="btn light" onclick="location.href='/dad'">📊 打开全岛家长总表</button></div>` : ""}
+    `;
+    $("dlg-dad").showModal();
+  };
+
+  // Boot
+  renderMap();
+})();
+</script>
+<script src="/common/nowobble.js"></script>
+<script src="/common/apple.js"></script>
+</body>
+</html>

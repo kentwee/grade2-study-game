@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script src="/store.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>语文森林</title>
+<link rel="stylesheet" href="../common/engine.css">
+<style>
+  .kai{font-family:"Kaiti SC","STKaiti","KaiTi","楷体",serif}
+  /* 摘果子 */
+  .orchard{position:relative;width:520px;max-width:100%;height:330px}
+  .orchard .tree{position:absolute;inset:0}
+  .fruit-btn{position:absolute;width:118px;height:118px;padding:0;background:none;border:none;animation:sway 2.6s ease-in-out infinite}
+  .fruit-btn .ch{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#3a1d00;padding-top:12px}
+  .fruit-btn.good{animation:drop .7s forwards}
+  .fruit-btn.bad{animation:nope .35s}
+  @keyframes sway{50%{transform:rotate(4deg)}}
+  @keyframes drop{to{transform:translateY(200px) scale(.8);opacity:.2}}
+  .reveal{font-size:24px;font-weight:900;color:var(--green-deep);min-height:34px}
+  /* 田字格 */
+  .tzg{width:240px;height:240px;background:#fff;border:3px solid #c0392b;position:relative;border-radius:6px}
+  .tzg::before,.tzg::after{content:"";position:absolute;background:none;border-color:#e8a59c;border-style:dashed}
+  .tzg::before{left:50%;top:0;bottom:0;border-left-width:2px}
+  .tzg::after{top:50%;left:0;right:0;border-top-width:2px}
+  .tzg svg{position:relative;z-index:1}
+  .pyl{font-size:28px;font-weight:800;color:var(--blue-deep);letter-spacing:1px}
+  /* 偏旁 */
+  .rad-box{display:flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--line);border-radius:20px;padding:12px 20px}
+  .rad-box .drop{width:110px;height:130px;font-size:80px}
+  .rad-right{font-size:96px;font-weight:900;width:110px;text-align:center}
+  .rad-tiles .tile{font-size:52px;min-width:90px;min-height:90px}
+  .assembled{font-size:110px;font-weight:900;color:var(--green-deep);line-height:1}
+  /* 句子 */
+  .sent{font-size:30px;font-weight:800;line-height:2.1;max-width:900px;text-align:center}
+  .sent .drop{min-width:100px;height:56px;vertical-align:middle;font-size:28px;margin:0 4px}
+  .passage{background:#fff;border:3px solid var(--line);border-radius:20px;padding:14px 20px;font-size:24px;line-height:1.8;max-width:900px}
+  .tq{font-size:24px;font-weight:900}
+  /* 排序 */
+  .slots{display:flex;flex-direction:column;gap:10px;width:100%;max-width:720px}
+  .slot{display:flex;gap:10px;align-items:center}
+  .slot .no{width:44px;height:44px;border-radius:50%;background:var(--theme);color:#fff;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;flex:none}
+  .slot .drop{flex:1;justify-content:flex-start;font-size:22px;min-height:58px}
+  .bank{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:900px}
+  .bank .tile{font-size:22px}
+  .poem-head{font-size:28px;font-weight:900}.poem-au{font-size:16px;color:var(--muted)}
+  .poem .drop{font-size:30px;justify-content:center}
+  .match .choice.kai{font-size:34px}
+  .match .choice.py{font-family:inherit;font-size:22px;color:var(--blue-deep)}
+  .deck{display:flex;flex-wrap:wrap;gap:8px}
+  .deck button{background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px 12px;font-size:24px;font-weight:900;color:var(--ink)}
+  .deck-t{font-weight:900;margin:14px 0 8px;font-size:17px}
+</style>
+</head>
+<body>
+<script src="../common/engine.js"></script>
+<script src="art.js"></script>
+<script src="hanzi-writer.min.js"></script>
+<script src="data.js"></script>
+<script src="audio_manifest.js"></script>
+<script>
+(function () {
+  const { $, esc, shuf } = XR;
+  const art = getArt;
+  const D = window.YUWEN;
+  const T = {};
+
+  T.pick = { label: "听音摘果子", title: "听一听，摘下对的那个字", render(q, el, A) {
+    const pos = [[70, 70], [200, 30], [330, 80]];
+    const cols = ["#ffb02e", "#ff8a6b", "#ffd23f"];
+    el.innerHTML = `<div class="orchard"><div class="tree">${art("tree_big")}</div>${shuf(q.opts).map((c, i) => `<button type="button" class="fruit-btn" style="left:${pos[i][0]}px;top:${pos[i][1]}px;animation-delay:${i * .5}s" data-c="${esc(c)}">${art("fruit").replace("#ffb02e", cols[i])}<span class="ch kai">${esc(c)}</span></button>`).join("")}</div>
+      <div class="reveal" id="rv"></div>`;
+    el.querySelectorAll(".fruit-btn").forEach(b => b.onclick = () => {
+      if (b.dataset.c === q.ch) { b.classList.add("good"); el.querySelector("#rv").textContent = q.w ? `${q.w}（${q.py}）` : q.ch; A.ok(q.read || "", `${q.w || q.ch}的“${q.ch}”`); }
+      else { b.classList.add("bad"); setTimeout(() => b.classList.remove("bad"), 400); A.no(`这是“${b.dataset.c}”，再听一遍`, q.say); }
+    });
+  } };
+
+  T.trace = { label: "描红写字", title: "照着笔顺，一笔一笔写", render(q, el, A) {
+    el.innerHTML = `<div class="pyl">${esc(q.py)}</div><div class="big-say kai">${esc(q.w || q.ch)}</div><div class="tzg" id="tz"></div>
+      <div class="row"><button type="button" class="btn blue" id="demo">▶ 看笔顺</button><button type="button" class="btn light" id="again">重写</button></div>`;
+    const host = el.querySelector("#tz");
+    const code = q.ch.codePointAt(0).toString(16).padStart(4, "0");
+    const mk = () => {
+      host.innerHTML = "";
+      const w = HanziWriter.create(host, q.ch, { width: 240, height: 240, padding: 14, showOutline: true, strokeColor: "#2b3648", outlineColor: "#e9dccb", drawingColor: "#2b3648",
+        highlightColor: "#2eaf65", drawingWidth: 26, showHintAfterMisses: 2, strokeAnimationSpeed: 1.3, delayBetweenStrokes: 220,
+        charDataLoader: (c, ok, bad) => fetch(`hanzi/u${code}.json`).then(r => r.json()).then(ok).catch(bad) });
+      let wrong = 0;
+      w.quiz({ onMistake: () => { wrong++; if (wrong === 3) A.fb("看看提示的那一笔，从哪里起笔？"); },
+        onComplete: (s) => { if (s.totalMistakes > 4) A.fb("写完啦！笔顺还要多练练"); A.ok(q.read || "", `“${q.ch}”写好啦！`); } });
+      return w;
+    };
+    let w = mk();
+    el.querySelector("#demo").onclick = () => { w.cancelQuiz && w.cancelQuiz(); w.animateCharacter({ onComplete: () => { w = mk(); } }); };
+    el.querySelector("#again").onclick = () => { w = mk(); };
+  } };
+
+  function matchRender(el, A, left, right, isPair, onLeft, rightCls = "") {
+    let sel = null, n = left.length;
+    const R = shuf(right);
+    el.innerHTML = `<div class="match">${shuf(left).map((x, k) => `<button type="button" class="choice kai" data-s="L" data-v="${esc(x)}">${esc(x)}</button><button type="button" class="choice ${rightCls}" data-s="R" data-v="${esc(R[k])}">${esc(R[k])}</button>`).join("")}</div>`;
+    el.querySelectorAll(".choice").forEach(b => b.onclick = () => {
+      if (b.classList.contains("good")) return;
+      if (b.dataset.s === "L" && onLeft) onLeft(b.dataset.v);
+      if (!sel) { sel = b; b.classList.add("sel"); XR.sfx.tap(); return; }
+      if (sel === b) { b.classList.remove("sel"); sel = null; return; }
+      if (sel.dataset.s === b.dataset.s) { sel.classList.remove("sel"); sel = b; b.classList.add("sel"); return; }
+      const [l, r] = sel.dataset.s === "L" ? [sel, b] : [b, sel];
+      const s = sel; sel = null;
+      if (isPair(l.dataset.v, r.dataset.v)) { [l, r].forEach(x => { x.classList.remove("sel"); x.classList.add("good"); }); XR.sfx.ok(); if (--n === 0) A.ok("", "全部连对啦！"); }
+      else { [l, r].forEach(x => x.classList.add("bad")); setTimeout(() => [l, r].forEach(x => x.classList.remove("bad", "sel")), 400); A.no("不是一对，再试试", "", false); }
+    });
+  }
+  T.pinyin = { label: "拼音连连看", title: "词语和拼音连一连（点词语能听）", render(q, el, A) {
+    const m = Object.fromEntries(q.pairs);
+    matchRender(el, A, q.pairs.map(p => p[0]), q.pairs.map(p => p[1]), (l, r) => m[l] === r, w => XR.say(w), "py");
+  } };
+  T.wordpair = { label: "词语找朋友", title: "两个字连起来，组成课本里的词语", render(q, el, A) {
+    const set = new Set(q.words);
+    matchRender(el, A, q.words.map(w => w[0]), q.words.map(w => w[1]), (l, r) => { const ok = set.has(l + r); if (ok) XR.say(l + r); return ok; });
+  } };
+
+  T.radical = { label: "偏旁搭积木", title: "给右边找个偏旁，拼出一个字", render(q, el, A) {
+    el.innerHTML = `<div class="rad-box"><div class="drop kai" id="slot"></div><div class="rad-right kai">${esc(q.right)}</div></div>
+      <div class="row rad-tiles">${shuf(q.opts).map(o => `<div class="tile kai" data-r="${esc(o)}">${esc(o)}</div>`).join("")}</div><div id="out" class="row"></div>`;
+    XR.dnd(el, { onDrop(t, d) {
+      if (t.dataset.r !== q.left) return A.no(`“${t.dataset.r}”加“${q.right}”不是我们要的字，再听一遍`, q.say, false);
+      d.textContent = q.left; d.classList.add("good"); el.querySelector(".rad-tiles").remove();
+      el.querySelector("#out").innerHTML = `<div class="assembled kai">${esc(q.ch)}</div><div class="big-say">${esc(q.radzh)} + ${esc(q.right)}${q.w ? `<br><span class="kai">${esc(q.w)}</span>` : ""}</div>`;
+      A.ok(q.read, `${q.radzh}加“${q.right}”，拼成“${q.ch}”`);
+    } });
+  } };
+
+  T.cloze = { label: "课文填词", title: "把词语拖进句子里", render(q, el, A) {
+    const [a, b] = q.sent.split("__");
+    el.innerHTML = `<div class="sent kai">${esc(a)}<span class="drop" id="slot"></span>${esc(b)}</div>
+      <div class="row">${shuf(q.opts).map(o => `<div class="tile kai" data-o="${esc(o)}">${esc(o)}</div>`).join("")}</div>`;
+    XR.dnd(el, { onDrop(t, d) {
+      if (t.dataset.o === q.ans) { d.textContent = q.ans; d.classList.add("good"); A.ok(q.read, "和课文一模一样！"); }
+      else A.no("课文里不是这个词，再想想", "", false);
+    } });
+  } };
+
+  T.theater = { label: "课文小剧场", title: "听一听，再回答", render(q, el, A) {
+    el.innerHTML = `<div class="passage kai">${esc(q.passage)}</div><div class="tq">❓ ${esc(q.q)}</div>
+      <div class="row">${shuf(q.opts).map(o => `<button type="button" class="choice" style="font-size:21px" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+    setTimeout(() => XR.say(q.say, () => XR.say(q.qsay)), 320);
+    el.querySelectorAll(".choice").forEach(b => b.onclick = () => b.dataset.o === q.ans ? (b.classList.add("good"), A.ok(q.read)) : (b.classList.add("bad"), A.no("回到课文里再找找", "", false)));
+  } };
+
+  function orderRender(q, el, A, items, poem) {
+    let left = items.length;
+    el.innerHTML = `${poem ? `<div class="poem-head kai">${esc(q.name)}</div><div class="poem-au">${esc(q.author)}</div>` : ""}
+      <div class="slots ${poem ? "poem" : ""}">${items.map((it, i) => `<div class="slot"><span class="no">${i + 1}</span><div class="drop ${poem ? "kai" : ""}" data-i="${i}"></div></div>`).join("")}</div>
+      <div class="bank">${shuf(items.map((t, i) => [t, i])).map(([t, i]) => `<div class="tile ${poem ? "kai" : ""}" data-i="${i}">${esc(t)}</div>`).join("")}</div>`;
+    XR.dnd(el, { canDrop: (t, d) => !d.classList.contains("good"), onDrop(t, d) {
+      if (t.dataset.i === d.dataset.i) { d.textContent = t.textContent; d.classList.add("good"); t.classList.add("used"); if (--left === 0) A.ok(q.read, poem ? "整首诗拼好啦！" : "顺序排对啦！"); }
+      else A.no(poem ? "这一句不在这里，想想诗是怎么背的" : "想一想，先发生的是哪件事？", "", false);
+    } });
+  }
+  T.order = { label: "故事排序", title: "按顺序排一排", render(q, el, A) { $("q-title").textContent = q.title; orderRender(q, el, A, q.items, false); } };
+  T.poem = { label: "古诗拼一拼", title: "把诗句拼回原来的样子", render(q, el, A) { orderRender(q, el, A, q.lines, true); } };
+
+  const roundRobin = (pool, n) => {
+    const by = {}; shuf(pool).forEach(q => (by[q.type] = by[q.type] || []).push(q));
+    const keys = shuf(Object.keys(by)); const out = [];
+    while (out.length < n && keys.some(k => by[k].length)) keys.forEach(k => { if (by[k].length && out.length < n) out.push(by[k].shift()); });
+    return out;
+  };
+  const STG = [["c1", "认字摘果", "听音摘果子、手指描红"], ["c2", "词语拼字", "拼音连连看、偏旁搭积木、词语找朋友"], ["c3", "课文故事", "课文填词、小剧场、排顺序、拼古诗"]];
+  const units = D.meta.map((m, i) => {
+    const P = D.units[i];
+    return Object.assign({}, m, {
+      minion: { name: "森林小怪", art: "forest_imp" },
+      stages: STG.map(([k, name, desc]) => ({ k, name, desc, gen: () => roundRobin(P[k], 8) }))
+        .concat([{ k: "boss", name: "守林怪 · " + m.boss.name, desc: "三关的题混在一起，打赢收服伙伴", gen: () => roundRobin([...P.c1, ...P.c2, ...P.c3], 10) }])
+    });
+  });
+  XR.boot({
+    sub: "chinese", title: "语文森林", art,
+    mapTitle: "{名}的语文森林（二年级上册 8 片林子）", mapDesc: "认字摘果子、手指描红、偏旁搭积木、古诗拼一拼……字词句全从课本来，每片林子打赢守林怪收服一只伙伴。",
+    themeCss: "--theme:#3d8b4f;--theme-deep:#25622f;--theme-soft:#e3f2e5;--bg1:#bfe8b0;--bg2:#4f9e5c;--bg3:#1d4a26;",
+    units, types: T, cheers: D.cheers, dailyBoss: { name: "森林小怪", art: "forest_imp" },
+    winLine: "森林里的小怪都被你打败啦！", winBossLine: "打败守林怪，太厉害了！",
+    hubExtra: u => {
+      const P = D.units[u.n - 1].c1.filter(q => q.type === "trace");
+      return `<div class="deck-t">✍️ 这片林子要会写的字（点一下听豆包读）：</div><div class="deck">${P.map(q => `<button type="button" class="kai" onclick="XR.say('${esc(q.say)}')">${esc(q.ch)}</button>`).join("")}</div>`;
+    }
+  });
+})();
+</script>
+<script src="/common/nowobble.js"></script>
+<script src="/common/apple.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script src="/store.js"></script>
+<meta charset="utf-8">
+<script src="/store.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家长看 · 二年级学习游戏</title>
+<style>body{font:16px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:760px;margin:auto;padding:16px;background:#faf7ef;color:#222}
+h2{border-bottom:2px solid #ddd;margin-top:28px}td{border-bottom:1px solid #eee;padding:4px 8px}table{border-collapse:collapse;width:100%}
+button,label.b,a.b{font-size:16px;padding:8px 16px;border-radius:10px;border:1px solid #bbb;background:#fff;color:#222;text-decoration:none;cursor:pointer;display:inline-block;margin:4px 6px 4px 0}</style>
+</head>
+<body>
+<h1>{名} · 家长看</h1>
+<p><a class="b" href="/">回小岛</a></p>
+<p id="now"></p>
+<h2>三科进度</h2><table id="subj"></table>
+<h2>常错的</h2><div id="miss"></div>
+<h2>金币记录</h2><table id="led"></table>
+<h2>存档</h2>
+<p>进度只存在这台设备的这个浏览器里。清掉浏览器数据、换设备，进度就没了。隔一阵存一份备份。</p>
+<button id="exp">⬇️ 存一份备份</button>
+<label class="b">⬆️ 用备份恢复<input id="imp" type="file" accept=".json,application/json" hidden></label>
+<button id="rename">✏️ 改名字</button>
+<button id="swap">🔁 换男孩 / 女孩角色</button>
+<script>
+(function () {
+  var s = G2.load();
+  var $ = function (i) { return document.getElementById(i); };
+  function row(table, cells) { var tr = table.insertRow(); cells.forEach(function (c) { tr.insertCell().textContent = c; }); }
+  $('now').textContent = '现在 🪙 ' + s.coins + ' · 木剑 +' + s.sword;
+  [['math', '数学火山', '数学'], ['chinese', '语文森林', '语文'], ['english', '英语海岛', '英语']].forEach(function (x) {
+    var e = s[x[0]] || {}, stars = Object.values(e.stars || {}).reduce(function (a, b) { return a + b; }, 0);
+    row($('subj'), [x[1], '过了 ' + (s.levels[x[2]] || 0) + ' 关', '⭐ ' + stars]);
+    var miss = Object.entries(e.miss || {}).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 15);
+    var p = document.createElement('p');
+    p.textContent = x[1] + '：' + (miss.map(function (m) { return m[0] + '（' + m[1] + ' 次）'; }).join('、') || '还没有');
+    $('miss').appendChild(p);
+  });
+  s.ledger.slice(-40).reverse().forEach(function (l) { row($('led'), [l.t.slice(5, 16), (l.d > 0 ? '+' : '') + l.d, l.why]); });
+  $('exp').onclick = function () {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(G2.load())], { type: 'application/json' }));
+    a.download = '学习游戏存档-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+  };
+  $('imp').onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    f.text().then(function (t) {
+      var d = JSON.parse(t);
+      if (!d || d.v !== 1 || typeof d.coins !== 'number' || !d.levels || !d.ledger) throw 0;
+      if (confirm('用这份备份换掉现在的进度？')) { G2.save(d); location.reload(); }
+    }).catch(function () { alert('这个文件不是存档'); });
+  };
+  $('swap').onclick = function () { var d = G2.load(); d.gender = d.gender === 'girl' ? 'boy' : 'girl'; G2.save(d); alert('换成' + (d.gender === 'girl' ? '女孩' : '男孩') + '角色了'); location.href = '/'; };
+  $('rename').onclick = function () {
+    var v = (prompt('新名字', G2.load().name) || '').replace(/[<>&"'`\\{}]/g, '').trim().slice(0, 8);
+    if (v) { var d = G2.load(); d.name = v; G2.save(d); location.reload(); }
+  };
+})();
+</script>
+</body>
+</html>

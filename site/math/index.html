@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script src="/store.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>数学火山</title>
+<link rel="stylesheet" href="../common/engine.css">
+<style>
+  /* 竖式 */
+  .vt{display:grid;grid-template-columns:repeat(4,64px);gap:6px 6px;font-size:40px;font-weight:900;justify-items:center;align-items:center}
+  .vt .c{width:64px;height:58px;display:flex;align-items:center;justify-content:center}
+  .vt .line{grid-column:1/5;height:4px;background:var(--ink);width:100%;border-radius:2px}
+  .vt .carry{width:40px;height:30px;font-size:20px;border:2px dashed #c9b78e;border-radius:10px;color:var(--coral);background:#fff;min-height:0;min-width:0;padding:0}
+  .vt .drop{width:64px;height:66px;font-size:38px}
+  .vt .lab{font-size:13px;color:var(--muted);font-weight:700;height:auto}
+  .digits{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:720px}
+  .digits .tile{min-width:62px;font-size:30px}
+  .mini-vt{background:#fff;border:3px solid var(--line);border-radius:20px;padding:10px 16px;cursor:pointer}
+  .mini-vt.picked{border-color:var(--coral);background:#ffe3df}
+  .mini-vt .vt{grid-template-columns:repeat(3,40px);font-size:28px}
+  .mini-vt .vt .c{width:40px;height:38px}
+  .mini-vt .vt .line{grid-column:1/4}
+  .mini-vt .drop{width:auto;min-width:88px;height:48px;font-size:28px}
+  /* 应用题 */
+  .story-text{font-size:24px;font-weight:800;line-height:1.6;max-width:820px;text-align:center}
+  .eqline{display:flex;align-items:center;gap:10px;font-size:32px;font-weight:900;flex-wrap:wrap;justify-content:center}
+  .eqbox{min-width:200px}
+  .ansbox{min-width:110px;height:66px;border-radius:16px;border:3px solid var(--blue);background:#e3f1ff;font-size:34px;font-weight:900;display:inline-flex;align-items:center;justify-content:center}
+  /* 气球 */
+  .sky{position:relative;width:100%;max-width:900px;height:330px;background:linear-gradient(#bfe6ff,#e9f7ff);border-radius:24px;overflow:hidden}
+  .bal{position:absolute;width:118px;height:150px;border:none;background:none;padding:0;animation:bob 3s ease-in-out infinite}
+  .bal .t{position:absolute;left:0;right:0;top:44px;font-size:24px;font-weight:900;color:#fff;text-shadow:0 2px 0 #0006}
+  .bal.popped{animation:popit .3s forwards;pointer-events:none}
+  @keyframes bob{50%{transform:translateY(-14px)}}
+  @keyframes popit{to{transform:scale(1.6);opacity:0}}
+  /* 尺子 */
+  .rul-wrap{position:relative;width:780px;max-width:100%;height:230px;background:#fffdf6;border-radius:22px;border:3px solid var(--line);overflow:hidden;touch-action:none}
+  .rul-obj{position:absolute;top:34px;height:56px}
+  .rul{position:absolute;top:104px;height:76px;background:#ffe9a8;border:3px solid #2b3648;border-radius:8px;cursor:grab;touch-action:none}
+  .rul .tk{position:absolute;top:0;width:2px;background:#2b3648}
+  .rul .nm{position:absolute;top:36px;font-size:18px;font-weight:900;transform:translateX(-50%)}
+  .rul-ok{position:absolute;right:12px;bottom:8px;font-weight:900;color:var(--green-deep);font-size:16px}
+  /* 篮子 */
+  .bucket .tile{font-size:20px}
+  /* 桥 */
+  .bridge-car{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border:3px solid var(--line);border-radius:18px;padding:8px 14px;cursor:pointer}
+  .bridge-car.good{border-color:var(--green);background:#dff5e6}
+  .bridge-car.bad{border-color:var(--coral);animation:nope .35s}
+  /* 点子图 */
+  .field{min-height:220px;min-width:420px;max-width:100%;background:#3a2414;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:flex-end}
+  .field.drop{border:3px dashed #ffb02e}
+  .dotrow{display:flex;gap:6px}
+  .dotrow i{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe078,#ff8a3d);border:2px solid #2b3648}
+  .rowtile{gap:6px}
+  .rowtile i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe078,#ff8a3d);border:2px solid #2b3648;display:inline-block}
+  /* 几倍 */
+  .trow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:8px 14px;border:3px solid var(--line);min-height:84px;flex-wrap:wrap;max-width:100%}
+  .trow .who{font-weight:900;font-size:20px;min-width:80px}
+  .grp{display:flex;gap:2px;border:3px solid var(--theme);border-radius:14px;padding:3px 6px;background:var(--theme-soft)}
+  .grp .a,.trow .a{width:40px;height:40px}
+  /* 分一分 */
+  .pool{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:760px;min-height:70px;padding:8px;border-radius:18px;background:#fff;border:3px dashed #c9b78e}
+  .pool .tile{min-width:54px;min-height:54px;padding:2px;background:#fff;border-color:var(--line);box-shadow:0 3px 0 #d8cdb5}
+  .pool .tile .a,.plate .a{width:42px;height:42px}
+  .plates{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+  .plate{flex-direction:column;min-width:150px;min-height:150px;align-items:center;justify-content:flex-start;gap:4px}
+  .plate .who{width:70px;height:70px}
+  .plate .in{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:150px}
+  .plate .in .a{width:30px;height:30px}
+  /* 挪车 */
+  .lot{position:relative;width:390px;height:390px;background:#d9d2c2;border:6px solid #2b3648;border-radius:14px;touch-action:none}
+  .lot .cell{position:absolute;width:64px;height:64px;border:1px dashed #b9ad94}
+  .lot .exit{position:absolute;right:-30px;top:128px;width:26px;height:64px;background:#2eaf65;border-radius:0 10px 10px 0;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font-size:14px}
+  .vcar{position:absolute;border-radius:12px;border:3px solid #2b3648;cursor:grab;touch-action:none;transition:left .12s,top .12s}
+  .vcar.drag{transition:none;box-shadow:0 10px 18px #0005}
+  .vcar.red{background:linear-gradient(#ff7a6b,#e8463b)}
+  /* 剪纸 */
+  .fold-q{width:170px;height:170px}
+  .fold-opt{width:140px;height:140px;background:#fff;border:3px solid var(--line);border-radius:20px;padding:8px;cursor:pointer}
+  .fold-opt.good{border-color:var(--green);background:#dff5e6}.fold-opt.bad{border-color:var(--coral);animation:nope .35s}
+  /* 最大填几 */
+  .mf{font-size:44px;font-weight:900;display:flex;gap:10px;align-items:center}
+  .mf .k{min-width:80px;height:80px;border:4px solid var(--blue);border-radius:20px;background:#e3f1ff;display:flex;align-items:center;justify-content:center}
+  .mf-live{font-size:26px;font-weight:900}
+  .mf-live.ok{color:var(--green-deep)}.mf-live.no{color:var(--coral-deep)}
+  /* 钱 */
+  .wallet .tile{background:none;border:none;box-shadow:none;padding:0;width:96px;height:96px}
+  .till{min-width:420px;min-height:130px;flex-wrap:wrap;gap:4px}
+  .till .m{width:70px;height:70px;cursor:pointer}
+  .price{font-size:30px;font-weight:900}
+  /* 猜数 */
+  .guess-n{font-size:64px;font-weight:900;min-width:150px;text-align:center}
+  .guess-log{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:760px}
+  .guess-log span{background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:800}
+  input[type=range]{width:min(640px,90%);height:40px}
+</style>
+</head>
+<body>
+<script src="../common/engine.js"></script>
+<script src="art.js"></script>
+<script src="data.js"></script>
+<script src="audio_manifest.js"></script>
+<script>
+(function () {
+  const { $, esc, shuf, pick } = XR;
+  const art = getArt;
+  const D = window.MATH;
+  const say = t => XR.say(t);
+
+  // ---------- 小部件 ----------
+  function numpad(host, onSubmit, maxLen = 3) {
+    let v = "";
+    const box = document.createElement("div"); box.className = "ansbox"; box.textContent = "?";
+    const pad = document.createElement("div"); pad.className = "numpad";
+    const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "⌫", "✓"];
+    pad.style.gridTemplateColumns = "repeat(6,64px)";
+    pad.innerHTML = keys.map(k => `<button type="button" data-k="${k}" ${k === "✓" ? 'style="background:#2eaf65;color:#fff"' : ""}>${k}</button>`).join("");
+    pad.addEventListener("click", e => {
+      const k = e.target.dataset.k; if (!k) return; XR.sfx.tap();
+      if (k === "⌫") v = v.slice(0, -1); else if (k === "✓") { if (v) onSubmit(+v, () => { v = ""; box.textContent = "?"; }); return; } else if (v.length < maxLen) v += k;
+      box.textContent = v || "?";
+    });
+    return { box, pad };
+  }
+  const mini = (a, op, b, r) => `<div class="vt"><div class="c"></div><div class="c">${String(a).padStart(2, " ").replace(" ", "")}</div><div class="c"></div>
+    <div class="c">${op}</div><div class="c">${b}</div><div class="c"></div><div class="line"></div><div class="c"></div><div class="c">${r}</div><div class="c"></div></div>`;
+  function digitsOf(n, w) { const s = String(n).padStart(w, " "); return s.split(""); }
+
+  // ---------- 题型 ----------
+  const T = {};
+  T.vertical = { label: "熔岩竖式", render(q, el, A) {
+    const w = Math.max(String(q.a).length, String(q.b).length, String(q.ans).length);
+    const cols = 4, pad = (n) => digitsOf(n, cols - 1);
+    const a = pad(q.a), b = pad(q.b), r = String(q.ans).length;
+    let h = `<div class="vt">`;
+    h += `<div class="c"></div>` + [0, 1, 2].map(i => `<div class="c lab">${["百位", "十位", "个位"][i]}</div>`).join("");
+    h += `<div class="c"></div>` + [0, 1, 2].map(i => i < 2 ? `<div class="c"><button type="button" class="carry" data-i="${i}" title="${q.op === "+" ? "进位" : "退位"}"></button></div>` : `<div class="c"></div>`).join("");
+    h += `<div class="c"></div>` + a.map(d => `<div class="c">${d.trim()}</div>`).join("");
+    h += `<div class="c">${q.op}</div>` + b.map(d => `<div class="c">${d.trim()}</div>`).join("");
+    h += `<div class="line"></div><div class="c"></div>` + [0, 1, 2].map(i => i >= 3 - r ? `<div class="drop" data-i="${i}"></div>` : `<div class="c"></div>`).join("");
+    h += `</div><div class="digits">${"0123456789".split("").map(d => `<div class="tile" data-d="${d}">${d}</div>`).join("")}</div>
+      <div class="row"><span class="hint">${q.op === "+" ? "个位满十，就点一下十位上面的小格子记个 1" : "个位不够减，就从十位借 1，点小格子记一下"}</span><button type="button" class="btn green big" id="chk">算好了</button></div>`;
+    el.innerHTML = h;
+    el.querySelectorAll(".carry").forEach(c => c.onclick = () => { c.textContent = c.textContent ? "" : (q.op === "+" ? "1" : "·"); XR.sfx.tap(); });
+    el.querySelectorAll(".vt .drop").forEach(d => d.onclick = () => { if (d.textContent && !document.querySelector(".tile.sel")) { d.textContent = ""; d.classList.remove("filled"); } });
+    XR.dnd(el, { onDrop(t, d) { d.textContent = t.dataset.d; d.classList.add("filled"); } });
+    el.querySelector("#chk").onclick = () => {
+      const got = [...el.querySelectorAll(".vt .drop")].map(d => d.textContent).join("");
+      if (got.length < r) return A.fb("还有空格没填哦");
+      if (+got === q.ans) A.ok(q.read, `${q.a} ${q.op} ${q.b} = ${q.ans}`);
+      else {
+        const oa = q.a % 10, ob = q.b % 10;
+        const hint = q.op === "+" ? (oa + ob >= 10 ? `个位 ${oa}+${ob}=${oa + ob}，满十要向十位进 1 哦` : `再算一遍：个位 ${oa}+${ob}`) : (oa < ob ? `个位 ${oa} 不够减 ${ob}，从十位借 1 当十：${oa + 10}-${ob}` : `再算一遍：个位 ${oa}-${ob}`);
+        A.no(hint, q.read);
+      }
+    };
+  } };
+
+  T.doctor = { label: "森林医生", render(q, el, A) {
+    let step = 1;
+    el.innerHTML = `<div class="row">${q.cards.map((c, i) => `<div class="mini-vt" data-i="${i}">${mini(c.a, c.op, c.b, c.show)}</div>`).join("")}</div><div class="row" id="fix"></div>`;
+    el.querySelectorAll(".mini-vt").forEach(card => card.onclick = () => {
+      if (step !== 1) return;
+      const c = q.cards[+card.dataset.i];
+      if (!c.bad) { card.classList.add("bad"); setTimeout(() => card.classList.remove("bad"), 400); return A.no("这道是对的，再找找别的。先看个位，再看十位，有没有忘了进位或退位？", "", false); }
+      step = 2; card.classList.add("picked"); XR.sfx.ok(); A.fb("找到啦！把对的得数拖进红框里改正");
+      const rr = card.querySelector(".vt").lastElementChild.previousElementSibling; rr.outerHTML = `<div class="drop" id="fixslot">?</div>`;
+      const opts = shuf([c.r, c.show, c.r + (c.r % 10 === 9 ? -1 : 1)]);
+      el.querySelector("#fix").innerHTML = opts.map(v => `<div class="tile" data-v="${v}">${v}</div>`).join("");
+      XR.dnd(el, { onDrop(t, d) { if (+t.dataset.v === c.r) { d.textContent = c.r; d.classList.add("good"); A.ok(q.read, "医生真棒，治好啦！"); } else A.no("再算一算这道竖式", "", false); } });
+    });
+  } };
+
+  T.story = { label: "解决问题", render(q, el, A) {
+    el.innerHTML = `<div class="story-text">${esc(q.text)}</div><div class="eqline"><div class="drop eqbox" id="eq">把算式拖到这里</div><span id="eqrest"></span></div>
+      <div class="row" id="ex">${shuf(q.exprs).map(e => `<div class="tile" data-e="${esc(e)}">${esc(e)}</div>`).join("")}</div><div id="np"></div>`;
+    XR.dnd(el, { onDrop(t, d) {
+      if (t.dataset.e !== q.exprs[0]) return A.no("想一想：是合起来、去掉、几个几，还是平均分？", "", false);
+      d.textContent = q.exprs[0]; d.classList.add("good"); el.querySelector("#ex").innerHTML = "";
+      const { box, pad } = numpad(el, (v, clr) => { if (v === q.ans) A.ok(q.read, `${q.exprs[0]} = ${q.ans}${q.unit || ""}`); else { clr(); A.no("算式对了，再算一下得数", "", false); } });
+      const rest = el.querySelector("#eqrest"); rest.textContent = " = "; rest.appendChild(box); rest.insertAdjacentHTML("beforeend", ` <span>${esc(q.unit || "")}</span>`);
+      el.querySelector("#np").appendChild(pad); A.fb("算式对啦！再算出得数");
+    } });
+  } };
+
+  T.pop = { label: "打气球", render(q, el, A) {
+    const cols = ["#ff6b6b", "#ffb02e", "#2eaf65", "#2788db", "#a06bff", "#ff6fa8"];
+    const goods = q.balloons.filter(b => b.v === q.target).length; let got = 0;
+    el.innerHTML = `<div class="big-say">得数是 <span style="color:var(--theme)">${q.target}</span> 的气球，全部戳破！</div><div class="sky" id="sky"></div>`;
+    const sky = el.querySelector("#sky");
+    q.balloons.forEach((b, i) => {
+      const x = 4 + (i % 6) * 16 + (Math.random() * 3), y = 20 + (i % 2) * 120 + Math.random() * 30;
+      sky.insertAdjacentHTML("beforeend", `<button type="button" class="bal" style="left:${x}%;top:${y}px;animation-delay:${i * .4}s" data-v="${b.v}">${getArt("balloon").replace("#ff8a6b", cols[i % 6]).replace("#ff8a6b", cols[i % 6])}<span class="t">${esc(b.e)}</span></button>`);
+    });
+    sky.querySelectorAll(".bal").forEach(bt => bt.onclick = () => {
+      if (+bt.dataset.v === q.target) { bt.classList.add("popped"); XR.sfx.pop(); got++; if (got === goods) A.ok(q.read, "全部戳中！"); else A.fb(`戳中一个！还有 ${goods - got} 个`); }
+      else { bt.style.animation = "nope .35s"; setTimeout(() => bt.style.animation = "", 400); A.no(`${bt.textContent.trim()} = ${bt.dataset.v}，不是 ${q.target}`, "", false); }
+    });
+  } };
+
+  // 尺子：1 厘米 = 56 像素
+  const CM = 56;
+  const objShape = {
+    pencil: c => `<path d="M0 8 L84 8 L100 20 L84 32 L0 32 Z" fill="#ffd23f" stroke="#2b3648" stroke-width="2"/><path d="M84 8 L100 20 L84 32 Z" fill="#f2d2a9" stroke="#2b3648" stroke-width="2"/><rect x="0" y="8" width="8" height="24" fill="#ff8a9b" stroke="#2b3648" stroke-width="2"/>`,
+    eraser: c => `<rect x="0" y="4" width="100" height="32" rx="6" fill="#ff9ab2" stroke="#2b3648" stroke-width="2"/><rect x="0" y="4" width="36" height="32" rx="6" fill="#6cb9ff" stroke="#2b3648" stroke-width="2"/>`,
+    crayon: c => `<path d="M0 10 L86 10 L100 20 L86 30 L0 30 Z" fill="#2eaf65" stroke="#2b3648" stroke-width="2"/>`,
+    clip: c => `<rect x="0" y="6" width="100" height="28" rx="14" fill="none" stroke="#8aa0b8" stroke-width="5"/><rect x="12" y="13" width="76" height="14" rx="7" fill="none" stroke="#8aa0b8" stroke-width="4"/>`,
+    car: c => `<path d="M0 30 L6 14 Q8 8 18 8 L76 8 Q86 8 92 18 L100 22 L100 32 L0 32 Z" fill="#eb5749" stroke="#2b3648" stroke-width="2"/><circle cx="20" cy="34" r="6" fill="#2b3648"/><circle cx="80" cy="34" r="6" fill="#2b3648"/>`,
+    chalk: c => `<rect x="0" y="12" width="100" height="16" rx="6" fill="#fff" stroke="#2b3648" stroke-width="2"/>`,
+    key: c => `<circle cx="14" cy="20" r="14" fill="#ffd23f" stroke="#2b3648" stroke-width="2"/><path d="M28 15 L100 15 L100 25 L90 25 L90 32 L82 32 L82 25 L28 25 Z" fill="#ffd23f" stroke="#2b3648" stroke-width="2"/>`,
+    leaf: c => `<path d="M0 20 Q30 0 100 20 Q30 40 0 20 Z" fill="#4caf50" stroke="#2b3648" stroke-width="2"/><path d="M2 20 L96 20" stroke="#2b3648" stroke-width="1.5"/>`
+  };
+  T.ruler = { label: "拿尺子量", render(q, el, A) {
+    const objLeft = 60 + q.start * CM;
+    el.innerHTML = `<div class="rul-wrap" id="rw"><div class="rul-obj" style="left:${objLeft}px;width:${q.len * CM}px"><svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:100%;height:100%">${objShape[q.obj]()}</svg></div>
+      <div class="rul" id="rul" style="width:${10 * CM + 30}px;left:4px"></div><div class="rul-ok" id="rok"></div></div>
+      <div class="hint">按住尺子左右拖，让 0 刻度对准${esc(q.zh)}的左边</div><div class="row" id="opts"></div>`;
+    const rul = el.querySelector("#rul");
+    let ticks = "";
+    for (let i = 0; i <= 100; i++) { const x = 15 + i * CM / 10; ticks += `<span class="tk" style="left:${x}px;height:${i % 10 === 0 ? 30 : i % 5 === 0 ? 20 : 12}px"></span>`; if (i % 10 === 0) ticks += `<span class="nm" style="left:${x}px">${i / 10}</span>`; }
+    rul.innerHTML = ticks + `<span style="position:absolute;right:8px;bottom:4px;font-size:13px;font-weight:800">厘米 cm</span>`;
+    let L = parseFloat(rul.style.left);
+    rul.addEventListener("pointerdown", e => {
+      e.preventDefault(); const sx = e.clientX, s0 = L;
+      const mv = ev => { L = s0 + ev.clientX - sx; rul.style.left = L + "px"; };
+      const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up);
+        L = Math.round((L + 15 - objLeft) / CM) * CM + objLeft - 15; rul.style.left = L + "px"; XR.sfx.drop();
+        const zeroAt = (L + 15 - objLeft) / CM;
+        el.querySelector("#rok").textContent = zeroAt === 0 ? "✅ 0 刻度对齐啦！看看另一头指着几" : ""; };
+      window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+    });
+    const opts = shuf([...new Set([q.len, q.len + (q.start || 1), Math.max(1, q.len - 1), q.len + 2])].slice(0, 3));
+    el.querySelector("#opts").innerHTML = opts.map(v => `<button type="button" class="choice" data-v="${v}">${v} 厘米</button>`).join("");
+    el.querySelectorAll("#opts .choice").forEach(b => b.onclick = () => +b.dataset.v === q.len ? (b.classList.add("good"), A.ok(q.read)) :
+      (b.classList.add("bad"), A.no("先把尺子的 0 刻度对准一头，再看另一头指着几", "", false)));
+  } };
+
+  T.unitsort = { label: "厘米还是米", render(q, el, A) {
+    let left = q.cards.length;
+    el.innerHTML = `<div class="row" id="cards">${shuf(q.cards).map((c, i) => `<div class="tile" data-u="${c.u}">${esc(c.t)}（ ）</div>`).join("")}</div>
+      <div class="row" style="width:100%"><div class="bucket drop" data-u="厘米"><h4>厘米篮</h4><div class="in"></div></div><div class="bucket drop" data-u="米"><h4>米篮</h4><div class="in"></div></div></div>`;
+    XR.dnd(el, { onDrop(t, d) {
+      if (t.dataset.u !== d.dataset.u) return A.no(`想一想，${t.textContent.replace("（ ）", "")}${d.dataset.u}，是不是太${d.dataset.u === "米" ? "长" : "短"}了？`, "", false);
+      t.textContent = t.textContent.replace("（ ）", t.dataset.u); d.querySelector(".in").appendChild(t); t.classList.add("used"); t.style.opacity = 1;
+      if (--left === 0) A.ok("", "都放对啦！");
+    } });
+  } };
+
+  T.bridge = { label: "过桥挑战", render(q, el, A) {
+    const need = q.cars.filter(c => c < q.h).length; let got = 0;
+    el.innerHTML = `<svg viewBox="0 0 600 150" style="width:min(600px,100%)"><path d="M10 140 L10 40 L590 40 L590 140 L500 140 Q500 ${140 - 30 * 0} 500 ${140 - 0} Z" fill="none"/>
+      <rect x="10" y="20" width="580" height="24" rx="6" fill="#b07a4a" stroke="#2b3648" stroke-width="3"/><rect x="40" y="44" width="40" height="100" fill="#c98a4b" stroke="#2b3648" stroke-width="3"/><rect x="520" y="44" width="40" height="100" fill="#c98a4b" stroke="#2b3648" stroke-width="3"/>
+      <line x1="300" y1="48" x2="300" y2="140" stroke="#eb5749" stroke-width="3" stroke-dasharray="6 5"/><text x="310" y="100" font-size="24" font-weight="900" fill="#eb5749">桥下高 ${q.h} 厘米</text>
+      <line x1="0" y1="144" x2="600" y2="144" stroke="#2b3648" stroke-width="4"/></svg>
+      <div class="row">${q.cars.map((c, i) => `<div class="bridge-car" data-c="${c}"><div style="width:${70 + c * 4}px;height:${30 + c * 8}px">${art("car")}</div><b>高 ${c} 厘米</b></div>`).join("")}</div>`;
+    el.querySelectorAll(".bridge-car").forEach(b => b.onclick = () => {
+      if (b.classList.contains("good")) return;
+      if (+b.dataset.c < q.h) { b.classList.add("good"); XR.sfx.ok(); if (++got === need) A.ok(q.read, "能过桥的车都找到啦！"); }
+      else { b.classList.add("bad"); setTimeout(() => b.classList.remove("bad"), 400); A.no(`${b.dataset.c} 厘米比 ${q.h} 厘米高，会撞到桥！`, "", false); }
+    });
+  } };
+
+  T.choice = { label: "想一想", render(q, el, A) {
+    el.innerHTML = `<div class="big-say">${esc(q.q)}</div><div class="row">${shuf(q.opts).map(o => `<button type="button" class="choice" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+    el.querySelectorAll(".choice").forEach(b => b.onclick = () => b.dataset.o === q.opts[0] ? (b.classList.add("good"), A.ok(q.read)) : (b.classList.add("bad"), A.no("再想一想", q.read)));
+  } };
+
+  T.array = { label: "点子图搭乘法", render(q, el, A) {
+    let rows = 0;
+    el.innerHTML = `<div class="big-say">每行 ${q.cols} 个，搭 ${q.rows} 行</div><div class="field drop" id="fd"></div>
+      <div class="row"><div class="tile rowtile">${"<i></i>".repeat(q.cols)}</div><button type="button" class="btn light" id="un">撤掉一行</button><button type="button" class="btn green big" id="ok">搭好了</button></div><div class="row" id="ask"></div>`;
+    const fd = el.querySelector("#fd");
+    const draw = () => { fd.innerHTML = Array.from({ length: rows }, () => `<div class="dotrow">${"<i></i>".repeat(q.cols)}</div>`).join("") || `<span style="color:#ffd9a0">把上面那一行熔岩石拖进来</span>`; };
+    draw();
+    XR.dnd(el, { onDrop() { if (rows < 9) { rows++; draw(); A.fb(`搭了 ${rows} 行`); } } });
+    el.querySelector("#un").onclick = () => { rows = Math.max(0, rows - 1); draw(); };
+    el.querySelector("#ok").onclick = () => {
+      if (rows !== q.rows) return A.no(`要搭 ${q.rows} 行，现在是 ${rows} 行`, "", false);
+      el.querySelector(".tile").remove(); el.querySelector("#un").remove(); el.querySelector("#ok").remove();
+      A.fb(`${q.rows} 个 ${q.cols}，用乘法怎么算？一共几个？`);
+      el.querySelector("#ask").innerHTML = shuf([q.ans, q.ans + q.cols, q.rows + q.cols]).map(v => `<button type="button" class="choice" data-v="${v}">${q.rows}×${q.cols} = ${v}</button>`).join("");
+      el.querySelectorAll("#ask .choice").forEach(b => b.onclick = () => +b.dataset.v === q.ans ? (b.classList.add("good"), A.ok(q.read)) : (b.classList.add("bad"), A.no(`一行一行数：${Array(q.rows).fill(q.cols).join("+")}`, "", false)));
+    };
+  } };
+
+  T.match = { label: "连一连", render(q, el, A) {
+    const L = q.pairs.map((p, i) => ({ t: p[0], i })), R = shuf(q.pairs.map((p, i) => ({ t: p[1], i })));
+    let sel = null, left = q.pairs.length;
+    const label = q.sub === "koujue" ? "口诀对对碰" : "加法变乘法";
+    $("b-mode").textContent = label;
+    el.innerHTML = `<div class="match">${shuf(L).map((x, k) => `<button type="button" class="choice" data-s="L" data-i="${x.i}">${esc(x.t)}</button><button type="button" class="choice" data-s="R" data-i="${R[k].i}">${esc(R[k].t)}</button>`).join("")}</div>`;
+    el.querySelectorAll(".choice").forEach(b => b.onclick = () => {
+      if (b.classList.contains("good")) return;
+      if (q.speakLeft && b.dataset.s === "L") say(b.textContent);
+      if (!sel) { sel = b; b.classList.add("sel"); XR.sfx.tap(); return; }
+      if (sel === b) { b.classList.remove("sel"); sel = null; return; }
+      if (sel.dataset.s === b.dataset.s) { sel.classList.remove("sel"); sel = b; b.classList.add("sel"); return; }
+      if (sel.dataset.i === b.dataset.i) { [sel, b].forEach(x => { x.classList.remove("sel"); x.classList.add("good"); }); XR.sfx.ok(); sel = null; if (--left === 0) A.ok("", "全部配对成功！"); }
+      else { const s = sel; [s, b].forEach(x => x.classList.add("bad")); setTimeout(() => [s, b].forEach(x => x.classList.remove("bad", "sel")), 400); sel = null; A.no("这两个不一样多，再想想", "", false); }
+    });
+  } };
+
+  T.times = { label: "几倍", render(q, el, A) {
+    let n = 0;
+    const grp = () => `<div class="grp">${Array(q.a).fill(`<div class="a">${art(q.artB)}</div>`).join("")}</div>`;
+    el.innerHTML = `<div class="trow"><span class="who">${esc(q.aName)}</span><div class="grp">${Array(q.a).fill(`<div class="a">${art(q.artA)}</div>`).join("")}</div><b>${q.a} 只</b></div>
+      <div class="trow drop" id="dst" style="min-width:420px"><span class="who">${esc(q.bName)}</span><span id="gs"></span></div>
+      <div class="row"><div class="tile" style="background:#fff">一份 ${q.a} 只 ${esc(q.bName)}</div><button type="button" class="btn light" id="un">拿走一份</button><button type="button" class="btn green big" id="ok">拖好了</button></div><div class="row" id="ask"></div>`;
+    const draw = () => el.querySelector("#gs").innerHTML = Array(n).fill(0).map(grp).join("");
+    XR.dnd(el, { onDrop() { if (n < 9) { n++; draw(); A.fb(`${q.bName}有 ${n} 个 ${q.a} 只`); } } });
+    el.querySelector("#un").onclick = () => { n = Math.max(0, n - 1); draw(); };
+    el.querySelector("#ok").onclick = () => {
+      if (n !== q.k) return A.no(`${q.k} 倍就是 ${q.k} 个 ${q.a}，现在拖了 ${n} 份`, "", false);
+      ["#ok", "#un", ".tile"].forEach(s => el.querySelector(s).remove());
+      el.querySelector("#ask").innerHTML = shuf([q.ans, q.ans + q.a, q.a + q.k]).map(v => `<button type="button" class="choice" data-v="${v}">${q.bName}有 ${v} 只</button>`).join("");
+      el.querySelectorAll("#ask .choice").forEach(b => b.onclick = () => +b.dataset.v === q.ans ? (b.classList.add("good"), A.ok(q.read)) : (b.classList.add("bad"), A.no(`${q.k} 个 ${q.a}：${q.a}×${q.k}`, "", false)));
+      A.fb("拖对啦！一共有几只？");
+    };
+  } };
+
+  T.pattern = { label: "找规律", render(q, el, A) {
+    const vals = q.blanks.map(i => q.seq[i]); const step = q.seq[1] - q.seq[0];
+    const extra = [vals[vals.length - 1] + step, vals[0] - 1].filter(v => v > 0 && !vals.includes(v));
+    el.innerHTML = `<div class="row" style="font-size:34px;font-weight:900">${q.seq.map((x, i) => q.blanks.includes(i) ? `<div class="drop" data-v="${x}"></div>` : `<span class="choice" style="cursor:default">${x}</span>`).join("<span>，</span>")}</div>
+      <div class="row">${shuf(vals.concat(extra)).map(v => `<div class="tile" data-v="${v}">${v}</div>`).join("")}</div><div class="hint">每次${step > 0 ? "多" : "少"}几？找到规律就好填啦</div>`;
+    let left = vals.length;
+    XR.dnd(el, { canDrop: (t, d) => !d.classList.contains("good"), onDrop(t, d) {
+      if (t.dataset.v === d.dataset.v) { d.textContent = t.dataset.v; d.classList.add("good"); t.classList.add("used"); if (--left === 0) A.ok(q.read, "规律找对啦！"); }
+      else A.no(`看看前面两个数，每次${step > 0 ? "多" : "少"} ${Math.abs(step)}`, "", false);
+    } });
+  } };
+
+  T.share = { label: "平均分", render(q, el, A) {
+    el.innerHTML = `<div class="pool" id="pool">${Array(q.total).fill(0).map((_, i) => `<div class="tile" data-i="${i}"><div class="a">${art(q.thing)}</div></div>`).join("")}</div>
+      <div class="plates">${Array(q.n).fill(0).map((_, i) => `<div class="drop plate" data-p="${i}"><div class="who">${art(q.who === "小猴" ? "monkey" : q.who === "小兔" ? "rabbit" : q.who === "小狗" ? "pet_monkey" : "bear")}</div><div class="in"></div><b class="cnt">0</b></div>`).join("")}</div>
+      <div class="row"><button type="button" class="btn light" id="re">重新分</button></div>`;
+    if (q.who === "小狗") el.querySelectorAll(".plate .who").forEach(w => w.innerHTML = art("cat"));
+    let left = q.total;
+    const cnt = [...Array(q.n)].map(() => 0);
+    XR.dnd(el, { onDrop(t, d) {
+      const p = +d.dataset.p; cnt[p]++; d.querySelector(".in").insertAdjacentHTML("beforeend", `<div class="a">${art(q.thing)}</div>`); d.querySelector(".cnt").textContent = cnt[p]; t.remove();
+      if (--left === 0) {
+        if (cnt.every(c => c === cnt[0])) A.ok(q.read, `每只 ${cnt[0]} 个，${q.total}÷${q.n}=${q.ans}`);
+        else { A.no("分完了，可是不一样多哦，再分一次", "", false); setTimeout(reset, 1400); }
+      }
+    } });
+    function reset() { const n = el.cloneNode(false); el.replaceWith(n); T.share.render(q, n, A); }
+    el.querySelector("#re").onclick = reset;
+  } };
+
+  T.shop = { label: "小熊开店", render(q, el, A) {
+    let n = 0;
+    el.innerHTML = `<div class="row"><span class="price">🪙 你有 ${q.money} 元</span><span class="price" style="color:var(--theme)">${esc(q.zh)} ${q.price} 元一个</span></div>
+      <div class="pool">${Array(10).fill(0).map(() => `<div class="tile"><div class="a">${art(q.item)}</div></div>`).join("")}</div>
+      <div class="bucket drop" style="max-width:520px"><h4>购物篮 · 买了 <span id="n">0</span> 个，花了 <span id="sp">0</span> 元，还剩 <span id="lf">${q.money}</span> 元</h4><div class="in" id="in"></div></div>
+      <div class="row"><button type="button" class="btn light" id="re">拿出来一个</button><button type="button" class="btn green big" id="ok">买好了</button></div>`;
+    const upd = () => { el.querySelector("#n").textContent = n; el.querySelector("#sp").textContent = n * q.price; el.querySelector("#lf").textContent = q.money - n * q.price;
+      el.querySelector("#in").innerHTML = Array(n).fill(`<div class="a" style="width:40px;height:40px">${art(q.item)}</div>`).join(""); };
+    XR.dnd(el, { onDrop() { if ((n + 1) * q.price > q.money) return A.fb(`钱不够啦！还剩 ${q.money - n * q.price} 元，不够买一个 ${q.price} 元的`); n++; upd(); } });
+    el.querySelector("#re").onclick = () => { n = Math.max(0, n - 1); upd(); };
+    el.querySelector("#ok").onclick = () => n === q.ans ? A.ok(q.read) : A.no(`还剩 ${q.money - n * q.price} 元，${q.money - n * q.price >= q.price ? "还能再买呢" : ""}`, "", false);
+  } };
+
+  T.park = { label: "挪车出库", render(q, el, A) {
+    const C = 64, cars = q.cars.map(c => ({ r: c[0], c: c[1], l: c[2], o: c[3] }));
+    const colors = ["#e8463b", "#2788db", "#2eaf65", "#ffb02e", "#a06bff", "#ff6fa8", "#4fc3c7", "#8a5a2b"];
+    el.innerHTML = `<div class="lot" id="lot">${[...Array(36)].map((_, i) => `<div class="cell" style="left:${(i % 6) * C}px;top:${((i / 6) | 0) * C}px"></div>`).join("")}<div class="exit">出口</div></div>
+      <div class="row"><button type="button" class="btn light" id="re">重来</button></div>`;
+    const lot = el.querySelector("#lot");
+    const occ = (skip) => { const s = new Set(); cars.forEach((k, i) => { if (i === skip) return; for (let j = 0; j < k.l; j++) s.add((k.r + (k.o === "v" ? j : 0)) * 6 + k.c + (k.o === "h" ? j : 0)); }); return s; };
+    const els = cars.map((k, i) => {
+      const d = document.createElement("div"); d.className = "vcar" + (i ? "" : " red");
+      if (i) d.style.background = colors[i % colors.length];
+      d.style.width = (k.o === "h" ? k.l * C : C) - 8 + "px"; d.style.height = (k.o === "v" ? k.l * C : C) - 8 + "px";
+      const pos = () => { d.style.left = k.c * C + 4 + "px"; d.style.top = k.r * C + 4 + "px"; }; pos();
+      if (!i) d.innerHTML = `<span style="color:#fff;font-weight:900;display:flex;height:100%;align-items:center;justify-content:center">➜</span>`;
+      d.addEventListener("pointerdown", e => {
+        if (A.locked) return; e.preventDefault(); d.classList.add("drag");
+        const sx = e.clientX, sy = e.clientY, r0 = k.r, c0 = k.c, o = occ(i);
+        let lo = 0, hi = 0; // 能挪的范围
+        const free = (r, c) => r >= 0 && c >= 0 && r < 6 && c < 6 && !o.has(r * 6 + c);
+        if (k.o === "h") { while (free(k.r, c0 + lo - 1)) lo--; while (free(k.r, c0 + k.l + hi)) hi++; } else { while (free(r0 + lo - 1, k.c)) lo--; while (free(r0 + k.l + hi, k.c)) hi++; }
+        const mv = ev => { const dpx = k.o === "h" ? ev.clientX - sx : ev.clientY - sy; const dc = Math.max(lo * C, Math.min(hi * C, dpx));
+          if (k.o === "h") d.style.left = c0 * C + 4 + dc + "px"; else d.style.top = r0 * C + 4 + dc + "px"; };
+        const up = ev => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); d.classList.remove("drag");
+          const dpx = k.o === "h" ? ev.clientX - sx : ev.clientY - sy; const st = Math.max(lo, Math.min(hi, Math.round(dpx / C)));
+          if (k.o === "h") k.c = c0 + st; else k.r = r0 + st; pos(); if (st) XR.sfx.drop();
+          if (i === 0 && k.c + k.l === 6) { d.style.left = 7 * C + "px"; d.style.opacity = 0; setTimeout(() => A.ok(q.read, "红色小车开出去啦！"), 300); } };
+        window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+      });
+      lot.appendChild(d); return d;
+    });
+    el.querySelector("#re").onclick = () => { const n = el.cloneNode(false); el.replaceWith(n); T.park.render(q, n, A); };
+  } };
+
+  T.fold = { label: "对折剪纸", render(q, el, A) {
+    el.innerHTML = `<div class="row" style="align-items:center"><div class="fold-q">${art("h_" + q.shape)}</div><span style="font-size:40px">➜ 打开</span><span style="font-size:60px;font-weight:900">？</span></div>
+      <div class="hint">蓝色虚线是对折的地方，纸打开以后两边一模一样</div>
+      <div class="row">${shuf(q.opts).map(o => `<div class="fold-opt" data-o="${o}">${art("f_" + o)}</div>`).join("")}</div>`;
+    el.querySelectorAll(".fold-opt").forEach(b => b.onclick = () => b.dataset.o === q.shape ? (b.classList.add("good"), A.ok(q.read)) : (b.classList.add("bad"), A.no("看看对折线右边那一半，左边会长得一模一样", "", false)));
+  } };
+
+  T.maxfill = { label: "括号里最大填几", render(q, el, A) {
+    let k = 1;
+    el.innerHTML = `<div class="mf">${q.left ? `<div class="k" id="k">1</div><span>× ${q.a}</span>` : `<span>${q.a} ×</span><div class="k" id="k">1</div>`}<span>＜ ${q.limit}</span></div>
+      <div class="row"><button type="button" class="btn blue big" id="dn">－</button><button type="button" class="btn blue big" id="up">＋</button></div>
+      <div class="mf-live" id="lv"></div><button type="button" class="btn green big" id="ok">就填它</button>`;
+    const upd = () => { el.querySelector("#k").textContent = k; const p = q.a * k; const lv = el.querySelector("#lv");
+      lv.textContent = `${q.left ? k + "×" + q.a : q.a + "×" + k} = ${p}，${p < q.limit ? "比 " + q.limit + " 小 ✓" : "不比 " + q.limit + " 小 ✗"}`; lv.className = "mf-live " + (p < q.limit ? "ok" : "no"); };
+    upd();
+    el.querySelector("#up").onclick = () => { if (k < 9) { k++; upd(); XR.sfx.tap(); } };
+    el.querySelector("#dn").onclick = () => { if (k > 1) { k--; upd(); XR.sfx.tap(); } };
+    el.querySelector("#ok").onclick = () => k === q.ans ? A.ok(q.read) : A.no(q.a * k >= q.limit ? "太大啦，乘出来不比它小了" : "还能再大一点，再加 1 试试", "", false);
+  } };
+
+  T.money = { label: "欢乐购物", render(q, el, A) {
+    const target = q.y * 10 + q.j; let paid = [];
+    const coins = [["m_10", 100], ["m_5", 50], ["m_1", 10], ["m_05", 5], ["m_01", 1]];
+    const fmt = v => `${(v / 10) | 0} 元${v % 10 ? " " + (v % 10) + " 角" : ""}`;
+    el.innerHTML = `<div class="price">${esc(q.item)}：<span style="color:var(--theme)">${fmt(target)}</span></div>
+      <div class="row wallet">${coins.map(([a, v]) => `<div class="tile" data-v="${v}" data-a="${a}">${art(a)}</div>`).join("")}</div>
+      <div class="drop bucket till" id="till"><h4>收银台 · 已付 <span id="pd">0 元</span>（点钱可以拿回来）</h4><div class="in" id="in"></div></div>
+      <div class="hint">1 元 = 10 角</div><button type="button" class="btn green big" id="ok">付好了</button>`;
+    const upd = () => { const s = paid.reduce((a, b) => a + b[1], 0); el.querySelector("#pd").textContent = fmt(s);
+      el.querySelector("#in").innerHTML = paid.map((p, i) => `<div class="m" data-i="${i}">${art(p[0])}</div>`).join("");
+      el.querySelectorAll("#in .m").forEach(m => m.onclick = () => { paid.splice(+m.dataset.i, 1); upd(); }); };
+    XR.dnd(el, { onDrop(t) { paid.push([t.dataset.a, +t.dataset.v]); upd(); } });
+    el.querySelector("#ok").onclick = () => { const s = paid.reduce((a, b) => a + b[1], 0);
+      s === target ? A.ok(q.read) : A.no(s > target ? `付多啦，要 ${fmt(target)}，你付了 ${fmt(s)}` : `还差 ${fmt(target - s)}`, "", false); };
+  } };
+
+  T.guess = { label: "猜数游戏", render(q, el, A) {
+    const secret = 1 + ((Math.random() * 100) | 0); let n = 50, asks = 0, penalized = false;
+    el.innerHTML = `<div style="font-size:18px;font-weight:900;color:var(--blue-deep)" id="g-budget">🎯 折半挑战：试试 7 次以内猜中它！（已问 0 / 7 次）</div>
+      <div class="guess-n" id="n">50</div><input type="range" min="1" max="100" value="50" id="rg" aria-label="选一个数">
+      <div class="row"><button type="button" class="btn blue" id="m1">－1</button><button type="button" class="btn blue" id="p1">＋1</button></div>
+      <div class="row"><button type="button" class="btn theme big" id="gt">比它大吗？</button><button type="button" class="btn green big" id="is">是它吗？</button></div>
+      <div class="guess-log" id="log"></div><div class="hint">小秘诀：每次从剩下的正中间问起（50 → 25 或 75），7 次以内准能抓到它！</div>`;
+    const set = v => { n = Math.max(1, Math.min(100, v)); el.querySelector("#n").textContent = n; el.querySelector("#rg").value = n; };
+    const updBudget = () => {
+      const b = el.querySelector("#g-budget");
+      b.textContent = asks <= 7 ? `🎯 折半挑战：试试 7 次以内猜中它！（已问 ${asks} / 7 次）` : `💡 已问 ${asks} 次：试试每次挑范围正中间的数！`;
+      b.style.color = asks <= 7 ? "var(--blue-deep)" : "var(--coral-deep)";
+      if (asks === 9 && !penalized) { penalized = true; A.no("超过 8 次啦，记得从正中间折半猜更快哦！继续猜完它", "", false); }
+    };
+    el.querySelector("#rg").oninput = e => set(+e.target.value);
+    el.querySelector("#m1").onclick = () => set(n - 1); el.querySelector("#p1").onclick = () => set(n + 1);
+    const log = t => el.querySelector("#log").insertAdjacentHTML("beforeend", `<span>${t}</span>`);
+    el.querySelector("#gt").onclick = () => { asks++; updBudget(); const y = secret > n; say(y ? "对！" : "不对！"); log(`比 ${n} 大吗？${y ? "对" : "不对"}`); };
+    el.querySelector("#is").onclick = () => { asks++; updBudget(); if (n === secret) { log(`是 ${n}！`); A.ok("猜对啦！就是它！", asks <= 7 ? `神机妙算！只问了 ${asks} 次就折半抓住了 ${secret}！` : `问了 ${asks} 次猜中了 ${secret}！下次从 50 折半猜还能更快哦`); } else { say("不对！"); log(`是 ${n} 吗？不对`); } };
+  } };
+
+  const TITLE = { vertical: "用竖式算一算", doctor: "森林医生：哪道算错了？", story: "读一读，列算式", pop: "戳破得数对的气球", ruler: "拿尺子量一量", unitsort: "用厘米还是米？",
+    bridge: "哪辆车能从桥下开过去？", choice: "想一想，点一点", array: "点子图搭乘法", match: "连一连，配成一对", times: "几倍？拖一拖", pattern: "找规律，填一填",
+    share: "平均分，每个一样多", shop: "小熊开店，钱够买几个？", park: "挪车出库", fold: "对折剪纸，打开是什么？", maxfill: "括号里最大能填几？", money: "正好付清", guess: "猜数游戏" };
+  Object.keys(TITLE).forEach(k => T[k].title = TITLE[k]);
+  // ---------- 关卡 ----------
+  const roundRobin = (pool, n) => {
+    const by = {}; shuf(pool).forEach(q => (by[q.type] = by[q.type] || []).push(q));
+    const keys = shuf(Object.keys(by)); const out = [];
+    while (out.length < n && keys.some(k => by[k].length)) keys.forEach(k => { if (by[k].length && out.length < n) out.push(by[k].shift()); });
+    return out;
+  };
+  const cnt = { c1: 8, c2: 8, c3: 8 };
+  const units = D.meta.map((m, i) => {
+    const P = D.units[i];
+    const sizeFor = k => (i === 5 ? (k === "boss" ? 6 : 4) : (k === "boss" ? 10 : 8));
+    return Object.assign({}, m, {
+      art: m.art, minion: { name: "熔岩小怪", art: "lava_imp" },
+      stages: m.stages.map(([k, name, desc]) => ({ k, name, desc, gen: () => roundRobin(P[k], sizeFor(k)) }))
+        .concat([{ k: "boss", name: "守关怪 · " + m.boss.name, desc: "三关的题混在一起，打赢收服伙伴", gen: () => roundRobin([...P.c1, ...P.c2, ...P.c3], sizeFor("boss")) }])
+    });
+  });
+
+  XR.boot({
+    sub: "math", title: "数学火山", art,
+    mapTitle: "{名}的数学火山（二年级上册 8 个营地）", mapDesc: "从山脚爬到山顶：竖式、量长度、乘法口诀、平均分、挪车……每个营地打赢守关怪，收服一只伙伴。",
+    themeCss: "--theme:#e0572a;--theme-deep:#a8381a;--theme-soft:#fde4d6;--bg1:#ffcf8a;--bg2:#e0572a;--bg3:#5a1f10;",
+    units, types: T, cheers: D.cheers, dailyBoss: { name: "熔岩小怪", art: "lava_imp" },
+    winLine: "火山的小怪都被你打败啦！", winBossLine: "打败守关怪，太厉害了！",
+    extraMapButtons: `<button type="button" class="btn theme" onclick="XR.guessGame()">🎲 彩蛋：猜数游戏</button>`
+  });
+  XR.guessGame = () => XR.startCustom({ unit: null, stage: "bonus", stageName: "猜数游戏", mode: "bonus", boss: { name: "火山小精灵", art: "pet_flame" } },
+    [{ type: "guess", key: "", say: "我想好了一个100以内的数，你来猜！可以问比几大吗，也可以直接猜是几。" }]);
+})();
+</script>
+<script src="/common/nowobble.js"></script>
+<script src="/common/apple.js"></script>
+</body>
+</html>
